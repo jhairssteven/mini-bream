@@ -1,5 +1,5 @@
 #! /usr/bin/python3
-"""ROS bridge: /pwm/*_thrust_cmd → PWM daemon (does NOT touch GPIO).
+"""ROS bridge: /thrusters/*/thrust_cmd → PWM daemon (does NOT touch GPIO).
 
 Commands in [-1, 1] are passed through. Boat-wide ESC ceiling is applied once
 in pwm_daemon (device profile max_thrust).
@@ -34,10 +34,10 @@ class MotorControllerNode(Node):
         self.get_logger().info(f"PWM daemon at udp://{host}:{port} (pass-through ±1)")
 
         self.create_subscription(
-            Float32, "/pwm/right_thrust_cmd", self.__right_thrust_cbk, best_effort_volatile_qos
+            Float32, "/thrusters/right/thrust_cmd", self.__right_thrust_cbk, best_effort_volatile_qos
         )
         self.create_subscription(
-            Float32, "/pwm/left_thrust_cmd", self.__left_thrust_cbk, best_effort_volatile_qos
+            Float32, "/thrusters/left/thrust_cmd", self.__left_thrust_cbk, best_effort_volatile_qos
         )
         # Keep daemon fed even if only one side updates
         self.create_timer(0.05, self.__publish_to_daemon)

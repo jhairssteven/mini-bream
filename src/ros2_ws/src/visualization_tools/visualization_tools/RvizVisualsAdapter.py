@@ -158,9 +158,9 @@ class RvizPos(Node):
         )
 
         # Subscribers
-        self.create_subscription(Imu, '/wamv/sensors/imu/imu/data/estimated', self.estimated_imu_callback, qos_best_effort_volatile)
-        self.create_subscription(Imu, '/wamv/sensors/imu/imu/data', self.imu_callback, qos_best_effort_volatile)
-        self.create_subscription(NavSatFix, '/wamv/sensors/gps/centered_gps/fix', self.gps_callback, qos_best_effort_volatile)
+        self.create_subscription(Imu, '/sensors/imu/imu/data', self.estimated_imu_callback, qos_best_effort_volatile)
+        self.create_subscription(Imu, '/sensors/imu/imu/data', self.imu_callback, qos_best_effort_volatile)
+        self.create_subscription(NavSatFix, '/sensors/gps/gps/fix', self.gps_callback, qos_best_effort_volatile)
         #self.create_subscription(Float32, '/compass_bearing_deg', self.heading_callback, 1)
         #self.create_subscription(Telem, '/telemetry', self.telem_callback, 1)
         self.create_subscription(Locg, '/way_gps', self.way_gps_callback, 1)

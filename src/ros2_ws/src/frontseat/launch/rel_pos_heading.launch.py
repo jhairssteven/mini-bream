@@ -69,8 +69,8 @@ def generate_launch_description():
         output='screen',
         parameters=[filtering_config],
         remappings=[
-            ('/fix/center', '/wamv/sensors/gps/gps/fix'),
-            ('/baseline/heading', '/wamv/sensors/imu/imu/data'),
+            ('/fix/center', '/sensors/gps/gps/fix'),
+            ('/baseline/heading', '/sensors/imu/imu/data'),
             ('/baseline/heading/deg', '/heading/deg'),
         ],
     )
@@ -82,7 +82,7 @@ def generate_launch_description():
         output='screen',
         parameters=[filtering_config],
         remappings=[
-            ('/baseline/heading', '/wamv/sensors/imu/imu/data'),
+            ('/baseline/heading', '/sensors/imu/imu/data'),
             ('/baseline/heading/deg', '/heading/deg'),
         ],
     )
@@ -93,8 +93,8 @@ def generate_launch_description():
         name='gps_map_odom',
         output='screen',
         parameters=[{
-            'gps_topic': '/wamv/sensors/gps/gps/fix',
-            'heading_topic': '/wamv/sensors/imu/imu/data',
+            'gps_topic': '/sensors/gps/gps/fix',
+            'heading_topic': '/sensors/imu/imu/data',
             'map_frame': 'map',
             'base_frame': 'base_link',
             'odom_topic': '/odom',

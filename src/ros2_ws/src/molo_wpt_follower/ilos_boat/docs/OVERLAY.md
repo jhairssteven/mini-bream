@@ -95,7 +95,7 @@ Bench is "real boat sensors + safe thrust sinks": it starts from the boat overla
 ```yaml
 # ilos_boat_overlay.yaml
 topics:
-  left_thrust: /pwm/left_thrust_cmd      # real motors
+  left_thrust: /thrusters/left/thrust_cmd      # real motors
 
 # ilos_bench_overlay.yaml (applied after)
 topics:
@@ -111,8 +111,8 @@ Only `left_thrust` and `right_thrust` change; GPS/IMU topics stay from the boat 
 | Overlay | Purpose | Main overrides |
 |---------|---------|----------------|
 | `ilos_base.yaml` | Algorithm + mission | ILOS/PID gains, lemniscate shape, Dubins, default experiment timing |
-| `ilos_sim_overlay.yaml` | Gazebo | `sim_enable: true`, GT odometry, `/blueboat/*` topics, fixed origin lat/lon |
-| `ilos_boat_overlay.yaml` | Real Pi | `sim_enable: false`, `/wamv/*` + `/pwm/*` topics, longer warmup, GPS origin=null (wait for fix) |
+| `ilos_sim_overlay.yaml` | Gazebo | `/odom`, `/sensors/*` + `/thrusters/*/thrust_cmd`, `use_sim_time`, fixed origin lat/lon |
+| `ilos_boat_overlay.yaml` | Real Pi | `/sensors/*` + `/thrusters/*/thrust_cmd` topics, longer warmup, GPS origin=null (wait for fix) |
 | `ilos_bench_overlay.yaml` | Safe testing | Thrust → sink topics, shorter evaluate window |
 | `ilos_tuned_overlay.yaml` | BO results | Only tuned params: `path`, `ilos`, `pid`, `guidance`, `thrust`, `speed` |
 | `autonomy_overlay.yaml` | Optional extra overlay | Autonomy-host overrides (pose from `/odom`) |

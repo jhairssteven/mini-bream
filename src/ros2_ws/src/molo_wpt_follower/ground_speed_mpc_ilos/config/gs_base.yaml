@@ -92,8 +92,8 @@ allocation:
   # zeros one thruster via |N|≤B/2|X| and kills heading tracking.
   surge_priority_x_min: 40.0
 
-# Sim publishes allocated Newtons directly to Gazebo. Real boat uses f^{-1}
-# (n_db / c1) → normalized [-1,1] for motor_controller. c1=T_max so |n|=1 ↔ 100 N.
+# f^{-1} (n_db / c1) → normalized [-1, 1] on /thrusters/*/thrust_cmd.
+# c1=T_max so |n|=1 ↔ 100 N. The sim adapter uses the same scale.
 thruster_map:
   t_max: 100.0
   n_db: 0.02

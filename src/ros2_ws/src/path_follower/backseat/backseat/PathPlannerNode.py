@@ -153,7 +153,6 @@ class PathPlannerNode(Node):
         self.declare_parameter('sim_enable', False)
         self.declare_parameter('goal_lat', 40.448417)
         self.declare_parameter('goal_lon', -86.867750)
-        self.declare_parameter('motor_thrust_scaling_factor', 1000.0)
         self.declare_parameter('publish_diff_drive', True)
         
         self.declare_parameter('kp', 3.6)
@@ -164,7 +163,6 @@ class PathPlannerNode(Node):
         self.max_angular_speed_pct = self.get_parameter('max_angular_speed_pct').value
         self.min_linear_speed = self.get_parameter('min_linear_speed_pct').value
         self.sim_enable = self.get_parameter('sim_enable').value
-        self.motor_thrust_scaling_factor = self.get_parameter('motor_thrust_scaling_factor').value
         self.max_vehicle_linear_velocity = self.get_parameter('max_vehicle_linear_velocity').value
         self.max_vehicle_angular_velocity = self.get_parameter('max_vehicle_angular_velocity').value
 
@@ -204,22 +202,14 @@ class PathPlannerNode(Node):
             durability=QoSDurabilityPolicy.VOLATILE,        # Do not store old messages
             depth=1
         )
-        # For critical real-time commands, reliable but no stored history
-        qos_reliable_volatile = QoSProfile(
-            reliability=QoSReliabilityPolicy.RELIABLE,  # Rety until success
-            durability=QoSDurabilityPolicy.VOLATILE,    # Do not store old messages
-            depth=5
-        )
-        
         self.linear_velocity_pct_pub = self.create_publisher(Float64, '/wamv/linear_velocity_auto', qos_best_effort_volatile)
         self.angular_velocity_pct_pub = self.create_publisher(Float64, '/wamv/angular_velocity_auto', qos_best_effort_volatile)
 
-        msg_type_thrusters = Float64
-        qos_thrusters = qos_reliable_volatile
-
-        # Publishers to control thrusters directly
-        self.left_thruster_publisher = self.create_publisher(msg_type_thrusters, '/wamv/thrusters/left/thrust', qos_thrusters)
-        self.right_thruster_publisher = self.create_publisher(msg_type_thrusters, '/wamv/thrusters/right/thrust', qos_thrusters)
+        # Normalized [-1, 1]. sim_adapter and motor_controller both read these.
+        self.left_thruster_publisher = self.create_publisher(
+            Float32, '/thrusters/left/thrust_cmd', qos_best_effort_volatile)
+        self.right_thruster_publisher = self.create_publisher(
+            Float32, '/thrusters/right/thrust_cmd', qos_best_effort_volatile)
         
         
         self.working_waypoint_pub = self.create_publisher(Marker, '/goal_marker', qos)
@@ -233,9 +223,9 @@ class PathPlannerNode(Node):
         self.mission_waypoints_pub = self.create_publisher(MarkerArray, '/mission_path', qos)
 
         if self.sim_enable:
-            self.create_subscription(NavSatFix, '/wamv/sensors/gps/centered_gps/fix', self.__read_position_cbk, qos_best_effort_volatile)
-            self.create_subscription(Odometry, '/wamv/sensors/position/ground_truth_odometry', self.__read_speed_cbk, qos_best_effort_volatile)
-            self.create_subscription(Imu, '/wamv/sensors/imu/imu/data', self.__read_imu_cbk, qos_best_effort_volatile)
+            self.create_subscription(NavSatFix, '/sensors/gps/gps/fix', self.__read_position_cbk, qos_best_effort_volatile)
+            self.create_subscription(Odometry, '/odom', self.__read_speed_cbk, qos_best_effort_volatile)
+            self.create_subscription(Imu, '/sensors/imu/imu/data', self.__read_imu_cbk, qos_best_effort_volatile)
             self.create_subscription(Float64, '/vrx/debug/wind/direction', self.__get_wind_dir_cbk, qos)
             self.create_subscription(Float64, '/vrx/debug/wind/speed', self.__get_wind_speed_cbk, qos)
         else:
@@ -287,7 +277,7 @@ class PathPlannerNode(Node):
     
     def build_thruster_msg(self, thrust_pct):
         """ thrust_pct: a Value between [-1, 1] """
-        return Float64(data = self.motor_thrust_scaling_factor*thrust_pct)
+        return Float32(data=float(thrust_pct))
 
     def to_diff_driv(self, linear_speed_pct, angular_speed, k = 0.1, diff_drive=False):
         """! Internal call to transfor a speed and direction command to a

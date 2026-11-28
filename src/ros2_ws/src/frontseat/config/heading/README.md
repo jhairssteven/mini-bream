@@ -49,18 +49,18 @@ flowchart TB
 | `/navrelposned` | `ublox_gps_rover` | `rel_pos_heading` | Raw u-blox relative position + heading |
 | `/baseline/heading/raw` | `rel_pos_heading` | `heading_ekf`, RViz | NAV-RELPOSNED yaw (ENU) |
 | `/baseline/heading/lfp` | `rel_pos_heading` | RViz | Low-pass yaw |
-| `/baseline/heading` | `heading_ekf` *or* `rel_pos_heading` | → `/wamv/sensors/imu/imu/data` | **Nav-stack heading** |
+| `/baseline/heading` | `heading_ekf` *or* `rel_pos_heading` | → `/sensors/imu/imu/data` | **Nav-stack heading** |
 | `/heading/deg` | `heading_ekf` | debug | EKF yaw (degrees) |
 | `/baseline/heading/marker/{raw,lfp,ekf}` | `rel_pos_heading`, `heading_ekf` | RViz | Body-frame comparison arrows |
 | `/odom`, `map`→`base_link` | `gps_map_odom` | RViz, Nav2, loggers | Position + **definitive** yaw in `map` |
 
-\*Launch remaps `/baseline/heading` → `/wamv/sensors/imu/imu/data` in `rel_pos_heading.launch.py`.
+\*Launch remaps `/baseline/heading` → `/sensors/imu/imu/data` in `rel_pos_heading.launch.py`.
 
 ## Which heading is “definitive”?
 
 There is **no** single `output_mode: raw|lpf|ekf` parameter. Selection is implicit:
 
-### Definitive heading (`/wamv/sensors/imu/imu/data`)
+### Definitive heading (`/sensors/imu/imu/data`)
 
 | `ekf.enabled` | `low_pass.enabled` | Source |
 |:-------------:|:------------------:|--------|

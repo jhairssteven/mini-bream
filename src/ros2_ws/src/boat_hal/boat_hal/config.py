@@ -21,6 +21,8 @@ class HalConfig:
     model_name: str
     max_thrust_N: float
     sim_thrust_scale: float
+    newtons_per_unit: float
+    backend: Dict[str, Any]
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> "HalConfig":
@@ -44,6 +46,8 @@ class HalConfig:
             model_name=str(data.get("model_name", "blueboat")),
             max_thrust_N=float(boat.get("max_thrust_N", 250.0)),
             sim_thrust_scale=float(boat.get("sim_thrust_scale", 1000.0)),
+            newtons_per_unit=float(boat.get("newtons_per_unit", 100.0)),
+            backend=dict(data.get("backend") or {}),
         )
 
     @property

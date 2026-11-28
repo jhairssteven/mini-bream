@@ -4,8 +4,7 @@ origin:
   lat: 40.448417
   lon: -86.867750
 
-frame_id: world
-sim_enable: true
+frame_id: map
 control_rate_hz: 10.0
 
 # ilos: Dubins + ILOS + PID  |  polar: sequential proportional waypoints
@@ -74,12 +73,12 @@ trajectory:
   min_distance_m: 0.3
 
 topics:
-  gps: /blueboat/sensors/gps/gps/fix
-  imu: /blueboat/sensors/imu/imu/data
-  odometry: /blueboat/sensors/position/ground_truth_odometry
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
+  odometry: /odom
   goal_pose: /goal_pose
-  left_thrust: /blueboat/thrusters/left/thrust
-  right_thrust: /blueboat/thrusters/right/thrust
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
   path: /molo_wpt/path
   mission_path: /molo_wpt/mission_path
   traversed_path: /molo_wpt/traversed_path

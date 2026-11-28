@@ -18,7 +18,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
 from sensor_msgs.msg import Imu, NavSatFix
-from std_msgs.msg import Float64, Float32
+from std_msgs.msg import Float32
 from tf_transformations import euler_from_quaternion
 from visualization_msgs.msg import MarkerArray
 
@@ -45,7 +45,6 @@ class WptFollowerNode(Node):
 
         self.config = config
         self.frame_id = config.get("frame_id", "world")
-        self.sim_enable = bool(config.get("sim_enable", True))
         topics = config.get("topics", {})
 
         origin = config.get("origin", {})
@@ -61,14 +60,14 @@ class WptFollowerNode(Node):
         )
 
         self.create_subscription(
-            NavSatFix, topics.get("gps", "/wamv/sensors/gps/gps/fix"), self._gps_cb, qos_sensor
+            NavSatFix, topics.get("gps", "/sensors/gps/gps/fix"), self._gps_cb, qos_sensor
         )
         self.create_subscription(
-            Imu, topics.get("imu", "/wamv/sensors/imu/imu/data"), self._imu_cb, qos_sensor
+            Imu, topics.get("imu", "/sensors/imu/imu/data"), self._imu_cb, qos_sensor
         )
         self.create_subscription(
             Odometry,
-            topics.get("odometry", "/wamv/sensors/position/ground_truth_odometry"),
+            topics.get("odometry", "/odom"),
             self._odom_cb,
             qos_sensor,
         )
@@ -79,14 +78,11 @@ class WptFollowerNode(Node):
             qos_sensor,
         )
 
-        thrust_type = Float64 if self.sim_enable else Float32
-        scale = 1000.0 if self.sim_enable else 1.0
-        self._thrust_scale = scale
         self._left_pub = self.create_publisher(
-            thrust_type, topics.get("left_thrust", "/wamv/thrusters/left/thrust"), qos_sensor
+            Float32, topics.get("left_thrust", "/thrusters/left/thrust_cmd"), qos_sensor
         )
         self._right_pub = self.create_publisher(
-            thrust_type, topics.get("right_thrust", "/wamv/thrusters/right/thrust"), qos_sensor
+            Float32, topics.get("right_thrust", "/thrusters/right/thrust_cmd"), qos_sensor
         )
 
         self._marker_pub = self.create_publisher(MarkerArray, "/molo_wpt/waypoint_markers", 10)
@@ -206,9 +202,8 @@ class WptFollowerNode(Node):
     def _publish_thrust(self, linear: float, angular: float) -> None:
         left = max(-1.0, min(1.0, linear - angular))
         right = max(-1.0, min(1.0, linear + angular))
-        thrust_type = Float64 if self.sim_enable else Float32
-        self._left_pub.publish(thrust_type(data=float(left * self._thrust_scale)))
-        self._right_pub.publish(thrust_type(data=float(right * self._thrust_scale)))
+        self._left_pub.publish(Float32(data=float(left)))
+        self._right_pub.publish(Float32(data=float(right)))
 
     def _control_loop(self) -> None:
         if hasattr(self, "_pending_relative"):

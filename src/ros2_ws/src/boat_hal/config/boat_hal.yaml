@@ -11,14 +11,16 @@ model_name: blueboat
 boat:
   # BlueBoat T200 thrusters (ArduPilot SITL: ~35 N per side at multiplier 70)
   max_thrust_N: 250.0
+  newtons_per_unit: 100.0
   sim_thrust_scale: 1000.0
 
+# High-level names.
 topics:
-  gps: /blueboat/sensors/gps/gps/fix
-  imu: /blueboat/sensors/imu/imu/data
-  ground_truth_odometry: /blueboat/sensors/position/ground_truth_odometry
-  left_thrust: /blueboat/thrusters/left/thrust
-  right_thrust: /blueboat/thrusters/right/thrust
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
+  ground_truth_odometry: /odom
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
   lidar_points: /rslidar_points
   lidar_points_filtered: /rslidar_points/filtered
   lidar_imu: /rslidar_imu_data

@@ -9,14 +9,15 @@ model_name: blueboat
 
 boat:
   max_thrust_N: 250.0
+  newtons_per_unit: 100.0
   sim_thrust_scale: 1.0
 
 topics:
-  gps: /wamv/sensors/gps/gps/fix
-  imu: /wamv/sensors/imu/imu/data
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
   ground_truth_odometry: /odom
-  left_thrust: /pwm/left_thrust_cmd
-  right_thrust: /pwm/right_thrust_cmd
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
   lidar_points: /rslidar_points
   lidar_points_filtered: /rslidar_points/filtered
   lidar_imu: /rslidar_imu_data

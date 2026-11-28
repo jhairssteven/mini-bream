@@ -143,10 +143,16 @@ def spawn(sim_mode, world_name, models, robot=None):
                 remappings=[bridge.remapping() for bridge in bridges],
                 parameters=[_ros_to_gz_qos_parameters(bridges, model.model_name)],
             ))
+            # Gazebo frames stay on the model topics. sim_adapter publishes the
+            # un-namespaced tree on /tf so both copies are not on the public tree.
             nodes.append(Node(
                 package='vrx_ros',
                 executable='pose_tf_broadcaster',
                 output='screen',
+                remappings=[
+                    ('/tf', f'/{model.model_name}/tf'),
+                    ('/tf_static', f'/{model.model_name}/tf_static'),
+                ],
             ))
 
             model_tmp_dir = os.path.join(
@@ -155,17 +161,19 @@ def spawn(sim_mode, world_name, models, robot=None):
             urdf_file = os.path.join(model_tmp_dir, 'model.urdf')
             with open(urdf_file, 'r') as infp:
                 robot_desc = infp.read()
-            frame_prefix = f'{model.model_name}/'
             nodes.append(Node(
                 package='robot_state_publisher',
                 executable='robot_state_publisher',
                 output='both',
                 parameters=[{
                     'use_sim_time': use_sim_time,
-                    'frame_prefix': frame_prefix,
                     'robot_description': robot_desc,
                 }],
-                remappings=[('/joint_states', f'/{model.model_name}/joint_states')],
+                remappings=[
+                    ('/joint_states', f'/{model.model_name}/joint_states'),
+                    ('/tf', f'/{model.model_name}/tf'),
+                    ('/tf_static', f'/{model.model_name}/tf_static'),
+                ],
             ))
 
             group_action = GroupAction([

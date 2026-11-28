@@ -157,7 +157,7 @@ cd /workspace/ros2_ws/src/molo_wpt_follower/ilos_boat
 
 Each launcher waits for GPS/IMU on the ROS graph (and `motor_controller` on real).
 
-Controllers publish thrust directly to `/pwm/*_thrust_cmd` over DDS; `motor_controller` on the Pi forwards to `pwm_daemon`.
+Controllers publish thrust directly to `/thrusters/*/thrust_cmd` over DDS; `motor_controller` on the Pi forwards to `pwm_daemon`.
 
 DDS overrides for autonomy live in `src/docker/.env` (see `.env.example`). Production Jetson uses `cyclonedds.jetson.xml` by default; laptop conected to robot LAN `AUTONOMY_CYCLONEDDS_URI=file:///etc/cyclonedds.xml` or `AUTONOMY_CYCLONEDDS_URI=` for local sim.
 
@@ -166,7 +166,7 @@ Verify DDS from autonomy (should list Pi GPS + Jetson perception topics):
 
 ```bash
 docker exec mini_bream_autonomy bash -lc \
-  'source /opt/ros/humble/setup.bash && ros2 topic list | grep -E fix|wamv|pwm|rslidar'
+  'source /opt/ros/humble/setup.bash && ros2 topic list | grep -E fix|sensors|thrusters|rslidar'
 ```
 
 GPS topics use reliable QoS; if `ros2 topic echo` shows no data, add `--qos-reliability reliable`.
@@ -245,14 +245,14 @@ Verify from autonomy (Jetson):
 
 ```bash
 docker exec mini_bream_autonomy bash -lc \
-  'source /opt/ros/humble/setup.bash && ros2 topic list | grep -E fix|wamv|pwm|rslidar'
+  'source /opt/ros/humble/setup.bash && ros2 topic list | grep -E fix|sensors|thrusters|rslidar'
 ```
 
 Verify from ground station:
 
 ```bash
 docker exec mini_bream_ground_station bash -lc \
-  'source /opt/ros/humble/setup.bash && ros2 topic list | grep -E zed|rslidar|fix|pwm'
+  'source /opt/ros/humble/setup.bash && ros2 topic list | grep -E zed|rslidar|fix|thrusters'
 ```
 
 Verify from Pi:

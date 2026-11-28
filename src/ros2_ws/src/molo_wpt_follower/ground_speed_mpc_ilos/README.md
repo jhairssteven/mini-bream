@@ -8,8 +8,8 @@ Unlike H0 (`baseline_ilos_velocity`), MPC here is a **path generator**, not a hy
 
 | Platform | Prerequisite (ROS graph) | Launcher |
 |----------|--------------------------|----------|
-| **sim** | `/blueboat/sensors/gps/gps/fix`, IMU, GT odometry | `./run_real_boat.sh --platform sim` |
-| **real** | `/wamv/sensors/gps/gps/fix`, IMU, `motor_controller` | `./run_real_boat.sh` |
+| **sim** | `/sensors/gps/gps/fix`, IMU, `/odom` (via sim adapter) | `./run_real_boat.sh --platform sim` |
+| **real** | `/sensors/gps/gps/fix`, IMU, `motor_controller` | `./run_real_boat.sh` |
 | **bench** | GPS + IMU only (thrust to sink topics) | `./run_real_boat.sh --bench` |
 
 **Results (sim):** `ground_speed_mpc_ilos/results/<timestamp>/`  
@@ -93,9 +93,9 @@ Retune on the water for each hull. Do **not** treat a sim `gs_tuned_overlay.yaml
 
 | Need | Expected (see `config/gs_boat_overlay.yaml`) |
 |------|-----------------------------------------------|
-| GPS | `/wamv/sensors/gps/gps/fix` |
-| IMU | `/wamv/sensors/imu/imu/data` |
-| Motors | `motor_controller` → `/pwm/left_thrust_cmd`, `/pwm/right_thrust_cmd` |
+| GPS | `/sensors/gps/gps/fix` |
+| IMU | `/sensors/imu/imu/data` |
+| Motors | `motor_controller` → `/thrusters/left/thrust_cmd`, `/thrusters/right/thrust_cmd` |
 | Optional odom | `/odom` |
 
 If the new boat uses different topic names, edit `gs_boat_overlay.yaml` (or add a boat-specific overlay) before tuning. `./run_real_boat.sh` waits for these unless you pass `--skip-checks`.

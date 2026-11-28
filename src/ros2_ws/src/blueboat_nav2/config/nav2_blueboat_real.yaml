@@ -9,7 +9,7 @@ goal_path_planner:
 
 pointcloud_to_laserscan:
   ros__parameters:
-    target_frame: blueboat/blueboat/base_link
+    target_frame: base_link
     min_height: 0.0
     max_height: 2.5
     angle_min: -3.14159
@@ -52,7 +52,7 @@ global_costmap:
       update_frequency: 10.0
       publish_frequency: 10.0
       global_frame: map
-      robot_base_frame: blueboat/blueboat/base_link
+      robot_base_frame: base_link
       use_sim_time: false
       rolling_window: true
       width: 20

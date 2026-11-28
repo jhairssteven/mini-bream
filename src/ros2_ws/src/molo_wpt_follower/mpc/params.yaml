@@ -4,8 +4,7 @@ origin:
   lat: 40.448417
   lon: -86.867750
 
-frame_id: world
-sim_enable: true
+frame_id: map
 control_rate_hz: 10.0
 
 waypoints:
@@ -86,11 +85,11 @@ trajectory:
   min_distance_m: 0.2
 
 topics:
-  gps: /blueboat/sensors/gps/gps/fix
-  imu: /blueboat/sensors/imu/imu/data
-  odometry: /blueboat/sensors/position/ground_truth_odometry
-  left_thrust: /blueboat/thrusters/left/thrust
-  right_thrust: /blueboat/thrusters/right/thrust
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
+  odometry: /odom
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
   ref_path: /molo_mpc/ref_path
   pred_path: /molo_mpc/pred_path
   traversed_path: /molo_mpc/traversed_path

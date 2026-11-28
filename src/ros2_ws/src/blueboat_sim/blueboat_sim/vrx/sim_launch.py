@@ -22,14 +22,11 @@ def _default_blueboat_urdf():
 def _hal_relays():
     return [
         Node(
-            package='topic_tools',
-            executable='relay',
-            name='lidar_points_relay',
-            parameters=[{
-                'input_topic': '/blueboat/sensors/lidars/lidar_blueboat_sensor/points',
-                'output_topic': '/rslidar_points',
-                'lazy': True,
-            }],
+            package='boat_hal',
+            executable='sim_adapter',
+            name='sim_adapter',
+            output='screen',
+            parameters=[{'use_sim_time': True}],
         ),
         Node(
             package='topic_tools',

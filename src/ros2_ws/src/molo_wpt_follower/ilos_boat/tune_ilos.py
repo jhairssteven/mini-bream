@@ -186,7 +186,7 @@ def gazebo_ready() -> bool:
     return (
         subprocess.run(
             bash_cmd(
-                "timeout 4 ros2 topic echo /blueboat/sensors/gps/gps/fix --once 2>/dev/null | grep -q latitude"
+                "timeout 4 ros2 topic echo /sensors/gps/gps/fix --qos-reliability best_effort --once 2>/dev/null | grep -q latitude"
             ),
             capture_output=True,
         ).returncode

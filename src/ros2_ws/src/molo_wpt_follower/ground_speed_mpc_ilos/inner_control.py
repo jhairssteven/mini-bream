@@ -213,23 +213,17 @@ def platform_thrust_commands(
     left_n: float,
     right_n: float,
     fmap: ThrusterMap,
-    *,
-    sim_enable: bool,
 ) -> Tuple[float, float, float, float]:
-    """Map allocated thruster forces to platform topic commands.
+    """Map allocated thruster forces to normalized topic commands.
 
     Returns ``(cmd_left, cmd_right, force_left_N, force_right_N)``.
 
-    - **sim (Gazebo):** publish force in Newtons (``gz-sim`` Thruster
-      ``max_thrust_cmd`` units). Do **not** apply ``n*1000`` or the PWM
-      deadband bump — that quantized small PI forces into ±20 N bang-bang.
-    - **real:** publish normalized ``[-1, 1]`` via ``fmap.inverse`` for
-      ``motor_controller`` / ``/pwm/*_thrust_cmd``.
+    Commands are ``fmap.inverse`` in ``[-1, 1]`` for
+    ``/thrusters/*/thrust_cmd``. The sim adapter turns that into Gazebo
+    newtons. The logged forces stay in newtons.
     """
     fl = float(np.clip(left_n, -fmap.t_max, fmap.t_max))
     fr = float(np.clip(right_n, -fmap.t_max, fmap.t_max))
-    if sim_enable:
-        return fl, fr, fl, fr
     return fmap.inverse(fl), fmap.inverse(fr), fl, fr
 
 

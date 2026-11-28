@@ -6,8 +6,8 @@ The launcher waits for the required sensor topics (and `motor_controller` on the
 
 | Platform | Prerequisite (ROS graph) | Launcher |
 |----------|--------------------------|----------|
-| **sim** | `/blueboat/sensors/gps/gps/fix`, IMU, GT odometry | `./run_real_boat.sh --platform sim` |
-| **real** | `/wamv/sensors/gps/gps/fix`, IMU, `motor_controller` | `./run_real_boat.sh` |
+| **sim** | `/sensors/gps/gps/fix`, IMU, `/odom` (via sim adapter) | `./run_real_boat.sh --platform sim` |
+| **real** | `/sensors/gps/gps/fix`, IMU, `motor_controller` | `./run_real_boat.sh` |
 | **bench** | GPS + IMU only (thrust to sink topics) | `./run_real_boat.sh --bench` |
 | **mock** | Pi mock sensors + Jetson | `./run_mock_test.sh` |
 
@@ -116,7 +116,7 @@ cd /workspace/ros2_ws/src/molo_wpt_follower/h0_boat
 ./run_real_boat.sh --smoke      # shortened evaluate window
 ```
 
-**Thrust path:** MPC → `/pwm/*_thrust_cmd` → `motor_controller` → `pwm_daemon`.
+**Thrust path:** MPC → `/thrusters/*/thrust_cmd` → `motor_controller` → `pwm_daemon`.
 
 Target RMSE: 0.1 m.
 

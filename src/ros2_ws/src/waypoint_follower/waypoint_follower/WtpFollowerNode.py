@@ -4,7 +4,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 from tf_transformations import quaternion_from_euler
 from sensor_msgs.msg import NavSatFix, Imu
-from std_msgs.msg import Float32, Float64
+from std_msgs.msg import Float32
 from geometry_msgs.msg import Quaternion
 from nav_msgs.msg import Odometry
 from geometry_msgs.msg import PoseStamped
@@ -25,16 +25,12 @@ class WtpFollowerNode(Node):
             depth=1
         )
 
-        self.create_subscription(NavSatFix, '/wamv/sensors/gps/gps/fix', self.gps_cbk, qos_best_effort_volatile)
-        self.imu_pub = self.create_subscription(Imu, '/wamv/sensors/imu/imu/data/estimated', self.imu_cbk, qos_best_effort_volatile)
+        self.create_subscription(NavSatFix, '/sensors/gps/gps/fix', self.gps_cbk, qos_best_effort_volatile)
+        self.imu_pub = self.create_subscription(Imu, '/sensors/imu/imu/data', self.imu_cbk, qos_best_effort_volatile)
         self.goal_sub = self.create_subscription(PoseStamped, '/goal_pose', self.goal_callback, qos_best_effort_volatile)
         
-        if self.sim_enable:
-            self.left_pub = self.create_publisher(Float64, '/wamv/thrusters/left/thrust', qos_best_effort_volatile)
-            self.right_pub = self.create_publisher(Float64, '/wamv/thrusters/right/thrust', qos_best_effort_volatile)
-        else:
-            self.left_pub = self.create_publisher(Float32, '/wamv/thrusters/left_thrust_cmd', qos_best_effort_volatile)
-            self.right_pub = self.create_publisher(Float32, '/wamv/thrusters/right_thrust_cmd', qos_best_effort_volatile)
+        self.left_pub = self.create_publisher(Float32, '/thrusters/left/thrust_cmd', qos_best_effort_volatile)
+        self.right_pub = self.create_publisher(Float32, '/thrusters/right/thrust_cmd', qos_best_effort_volatile)
 
         self.timer = self.create_timer(1.0 / 19.0, self.runner)  # 19 Hz
 
@@ -131,12 +127,8 @@ class WtpFollowerNode(Node):
         left_mtr_vel = np.clip(left_mtr_vel, -1, 1)
         right_mtr_vel = np.clip(right_mtr_vel, -1, 1)
 
-        if self.sim_enable:
-            self.left_pub.publish(Float64(data=float(1000*left_mtr_vel)))
-            self.right_pub.publish(Float64(data=float(1000*right_mtr_vel)))
-        else:
-            self.left_pub.publish(Float32(data=float(left_mtr_vel)))
-            self.right_pub.publish(Float32(data=float(right_mtr_vel)))
+        self.left_pub.publish(Float32(data=float(left_mtr_vel)))
+        self.right_pub.publish(Float32(data=float(right_mtr_vel)))
 
         self.get_logger().info(f'v: {linear_vel}, ang_v: {angular_vel}, l_th: {left_mtr_vel}, r_th: {right_mtr_vel}')
 

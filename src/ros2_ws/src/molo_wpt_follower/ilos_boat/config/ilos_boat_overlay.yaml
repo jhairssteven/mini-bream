@@ -5,15 +5,14 @@ platform:
   profile: real
   prerequisites: frontseat
 
-sim_enable: false
 frame_id: map
 
 topics:
-  gps: /wamv/sensors/gps/gps/fix
-  imu: /wamv/sensors/imu/imu/data
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
   odometry: /odom
-  left_thrust: /pwm/left_thrust_cmd
-  right_thrust: /pwm/right_thrust_cmd
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
 
 viz:
   pose_topic: /molo_mpc/vehicle_pose

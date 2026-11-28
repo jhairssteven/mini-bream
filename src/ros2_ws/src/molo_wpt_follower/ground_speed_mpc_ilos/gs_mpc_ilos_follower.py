@@ -25,7 +25,7 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
-from std_msgs.msg import Float32, Float64
+from std_msgs.msg import Float32
 from tf_transformations import euler_from_quaternion
 
 PKG_DIR = Path(__file__).resolve().parent
@@ -72,7 +72,6 @@ class GsMpcIlosFollowerNode(Node):
         super().__init__("molo_gs_mpc_ilos")
         self.cfg = config
         self.frame_id = config.get("frame_id", "world")
-        self.sim_enable = bool(config.get("sim_enable", True))
         topics = config.get("topics", {})
 
         mpc_cfg = config.get("gs_mpc", {})
@@ -180,12 +179,11 @@ class GsMpcIlosFollowerNode(Node):
         odom_topic = topics.get("odometry", "/odom")
         self.create_subscription(Odometry, odom_topic, self._odom_cb, qos_s)
 
-        thrust_t = Float64 if self.sim_enable else Float32
         self._left_pub = self.create_publisher(
-            thrust_t, topics.get("left_thrust", "/wamv/thrusters/left/thrust"), qos_s
+            Float32, topics.get("left_thrust", "/thrusters/left/thrust_cmd"), qos_s
         )
         self._right_pub = self.create_publisher(
-            thrust_t, topics.get("right_thrust", "/wamv/thrusters/right/thrust"), qos_s
+            Float32, topics.get("right_thrust", "/thrusters/right/thrust_cmd"), qos_s
         )
 
         traj_cfg = config.get("trajectory", {})
@@ -343,11 +341,10 @@ class GsMpcIlosFollowerNode(Node):
     def _publish_thrust(self, left_n: float, right_n: float) -> Tuple[float, float]:
         """Publish thruster cmds; return allocated forces [N] for logging."""
         cmd_l, cmd_r, force_l, force_r = platform_thrust_commands(
-            left_n, right_n, self._fmap, sim_enable=self.sim_enable
+            left_n, right_n, self._fmap
         )
-        t = Float64 if self.sim_enable else Float32
-        self._left_pub.publish(t(data=float(cmd_l)))
-        self._right_pub.publish(t(data=float(cmd_r)))
+        self._left_pub.publish(Float32(data=float(cmd_l)))
+        self._right_pub.publish(Float32(data=float(cmd_r)))
         return force_l, force_r
 
     def _control_loop(self) -> None:

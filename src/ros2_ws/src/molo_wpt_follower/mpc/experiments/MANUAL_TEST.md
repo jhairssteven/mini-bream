@@ -22,7 +22,7 @@ ros2 launch blueboat_sim open_water.launch.py
 
 Add `headless:=True` if you do not need the GUI.
 
-Wait until BlueBoat is spawned and topics are live (`/blueboat/sensors/gps/gps/fix`).
+Wait until BlueBoat is spawned and the high-level GPS topic is live (`/sensors/gps/gps/fix`).
 
 ## 3. Terminal B — RViz (optional)
 

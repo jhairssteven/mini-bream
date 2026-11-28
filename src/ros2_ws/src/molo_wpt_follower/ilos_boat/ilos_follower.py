@@ -17,7 +17,7 @@ import yaml
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
-from std_msgs.msg import Float64, Float32
+from std_msgs.msg import Float32
 from tf_transformations import euler_from_quaternion
 
 MPC_DIR = Path(__file__).resolve().parent.parent / "mpc"
@@ -52,7 +52,6 @@ class IlosFollowerNode(Node):
         super().__init__("molo_ilos_follower")
         self.cfg = config
         self.frame_id = config.get("frame_id", "world")
-        self.sim_enable = bool(config.get("sim_enable", True))
         topics = config.get("topics", {})
 
         dubins_cfg = config.get("dubins", {})
@@ -93,7 +92,6 @@ class IlosFollowerNode(Node):
         self._min_speed_scale = float(speed_cfg.get("min_speed_scale", 0.35))
         self._cruise_ref = float(config.get("path", {}).get("cruise_speed_mps", 0.25))
 
-        self._sim_scale = 1000.0 if self.sim_enable else 1.0
         self._path_closed = True
         exp = config.get("experiment", {})
         self._log_path = exp.get("log_csv") if exp else None
@@ -114,12 +112,11 @@ class IlosFollowerNode(Node):
         odom_topic = topics.get("odometry", "/odom")
         self.create_subscription(Odometry, odom_topic, self._odom_cb, qos_s)
 
-        thrust_t = Float64 if self.sim_enable else Float32
         self._left_pub = self.create_publisher(
-            thrust_t, topics.get("left_thrust", "/wamv/thrusters/left/thrust"), qos_s
+            Float32, topics.get("left_thrust", "/thrusters/left/thrust_cmd"), qos_s
         )
         self._right_pub = self.create_publisher(
-            thrust_t, topics.get("right_thrust", "/wamv/thrusters/right/thrust"), qos_s
+            Float32, topics.get("right_thrust", "/thrusters/right/thrust_cmd"), qos_s
         )
 
         traj_cfg = config.get("trajectory", {})
@@ -208,11 +205,10 @@ class IlosFollowerNode(Node):
         return head_scale * turn_scale
 
     def _publish_thrust(self, left: float, right: float) -> None:
-        tl = float(np.clip(left, -1.0, 1.0) * self._sim_scale)
-        tr = float(np.clip(right, -1.0, 1.0) * self._sim_scale)
-        t = Float64 if self.sim_enable else Float32
-        self._left_pub.publish(t(data=tl))
-        self._right_pub.publish(t(data=tr))
+        tl = float(np.clip(left, -1.0, 1.0))
+        tr = float(np.clip(right, -1.0, 1.0))
+        self._left_pub.publish(Float32(data=tl))
+        self._right_pub.publish(Float32(data=tr))
 
     def _control_loop(self) -> None:
         if (
@@ -271,7 +267,7 @@ class IlosFollowerNode(Node):
                 f"{t:.4f},{self._x:.5f},{self._y:.5f},{self._psi:.5f},"
                 f"{self._u:.4f},{self._v:.4f},{self._r:.4f},{xte:.5f},"
                 f"{u_cmd:.4f},{r_ref:.4f},0.0000,{kappa:.5f},{app},"
-                f"{left * self._sim_scale:.2f},{right * self._sim_scale:.2f}\n"
+                f"{left:.2f},{right:.2f}\n"
             )
             self._log_file.flush()
 

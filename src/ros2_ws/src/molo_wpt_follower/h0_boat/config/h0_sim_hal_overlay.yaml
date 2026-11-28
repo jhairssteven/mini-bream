@@ -9,16 +9,15 @@ platform:
   profile: sim
   prerequisites: blueboat_sim
 
-sim_enable: true
 use_sim_time: true
 frame_id: map
 
 topics:
-  gps: /blueboat/sensors/gps/gps/fix
-  imu: /blueboat/sensors/imu/imu/data
-  odometry: /blueboat/sensors/position/ground_truth_odometry
-  left_thrust: /blueboat/thrusters/left/thrust
-  right_thrust: /blueboat/thrusters/right/thrust
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
+  odometry: /odom
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
 
 viz:
   pose_topic: /molo_mpc/vehicle_pose

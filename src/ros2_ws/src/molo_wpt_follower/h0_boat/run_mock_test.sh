@@ -42,14 +42,14 @@ docker exec -d mini_bream_frontseat bash -lc \
    export CYCLONEDDS_URI=file:///etc/cyclonedds.xml && \
    python3 /workspace/ros2_ws/src/molo_wpt_follower/h0_boat/mock_frontseat.py \
      --origin-lat ${ORIGIN_LAT} --origin-lon ${ORIGIN_LON} \
-     --gps-topic /mock/wamv/sensors/gps/gps/fix \
-     --imu-topic /mock/wamv/sensors/imu/imu/data" \
+     --gps-topic /mock/sensors/gps/gps/fix \
+     --imu-topic /mock/sensors/imu/imu/data" \
   || die "failed to start mock_frontseat on Pi"
 
 sleep 2
 log "Checking mock GPS topic on Pi..."
 docker exec mini_bream_frontseat bash -lc \
-  "source /opt/ros/humble/setup.bash && timeout 6 ros2 topic echo /mock/wamv/sensors/gps/gps/fix --once" \
+  "source /opt/ros/humble/setup.bash && timeout 6 ros2 topic echo /mock/sensors/gps/gps/fix --once" \
   | grep -q latitude || die "mock GPS not publishing on Pi"
 
 log "Running h0_boat experiment on Jetson..."

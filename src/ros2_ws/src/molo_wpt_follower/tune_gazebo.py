@@ -67,7 +67,7 @@ def gazebo_rtf() -> Optional[float]:
 def gazebo_ready() -> bool:
     r = shell(
         f"source {WS_SETUP} && "
-        "timeout 4 ros2 topic echo /blueboat/sensors/gps/gps/fix --once 2>/dev/null | grep -q latitude"
+        "timeout 4 ros2 topic echo /sensors/gps/gps/fix --qos-reliability best_effort --once 2>/dev/null | grep -q latitude"
     )
     return r.returncode == 0
 

@@ -63,7 +63,7 @@ while (( SECONDS < deadline )); do
       source /opt/ros/humble/setup.bash
       if [[ -f /workspace/docker/dds_env.sh ]]; then source /workspace/docker/dds_env.sh; configure_cyclonedds; fi
       export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
-      timeout 3 ros2 topic echo /blueboat/sensors/gps/gps/fix --once 2>/dev/null | grep -q latitude
+      timeout 3 ros2 topic echo /sensors/gps/gps/fix --qos-reliability best_effort --once 2>/dev/null | grep -q latitude
     ' >/dev/null 2>&1; then
     ok=1
     break

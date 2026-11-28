@@ -25,7 +25,7 @@ flowchart LR
 
     Odom --> IL
     IL --> ILOS --> PID --> MIX
-    MIX --> Thrust["/pwm/* or /blueboat/thrusters/*"]
+    MIX --> Thrust["/thrusters/*/thrust_cmd or /blueboat/thrusters/*"]
     IL --> Viz["/molo_mpc/* topics"]
 ```
 
@@ -85,7 +85,7 @@ The mission is to track a **Dubins-smoothed lemniscate** in a local ENU `world` 
    \tau_R = \tau_{\mathrm{surge}} + \tau_{\mathrm{yaw}}
    \]
 
-On the real boat, these go to `/pwm/left_thrust_cmd` and `/pwm/right_thrust_cmd` → `motor_controller` → `pwm_daemon`.
+On the real boat, these go to `/thrusters/left/thrust_cmd` and `/thrusters/right/thrust_cmd` → `motor_controller` → `pwm_daemon`.
 
 **Scoring:** RMSE of \(|e_y|\) from `/molo_mpc/cross_track_error` over the evaluate window. **Target: 0.1 m**.
 

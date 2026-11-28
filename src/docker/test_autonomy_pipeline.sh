@@ -7,7 +7,7 @@ cd "${SCRIPT_DIR}"
 
 AUTONOMY_CONTAINER="mini_bream_autonomy"
 SIM_CONTAINER="mini_bream_simulation"
-GPS_TOPIC="/blueboat/sensors/gps/gps/fix"
+GPS_TOPIC="/sensors/gps/gps/fix"
 
 log() { echo "[test-autonomy] $*"; }
 die() { echo "[test-autonomy] ERROR: $*" >&2; exit 1; }
@@ -23,7 +23,7 @@ docker exec "${AUTONOMY_CONTAINER}" python3 -c \
 
 log "Waiting for GPS on ${GPS_TOPIC}..."
 if ! docker exec "${SIM_CONTAINER}" bash -lc \
-  "source /opt/ros/humble/setup.bash && timeout 30 ros2 topic echo ${GPS_TOPIC} --once" \
+  "source /opt/ros/humble/setup.bash && timeout 30 ros2 topic echo ${GPS_TOPIC} --qos-reliability best_effort --once" \
   | grep -q latitude; then
   die "no GPS on ${GPS_TOPIC} — is sim running?"
 fi

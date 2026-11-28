@@ -8,10 +8,10 @@
     "lidar_obstacle_course",
     "world"
   ],
-  "odometry_topic": "/blueboat/sensors/position/ground_truth_odometry",
+  "odometry_topic": "/odom",
   "static_transforms": [
     {
-      "parent": "blueboat/base_link",
+      "parent": "base_link",
       "child": "blueboat",
       "translation": [0.0, 0.0, 0.0],
       "rotation_rpy": [0.0, 0.0, 0.0]

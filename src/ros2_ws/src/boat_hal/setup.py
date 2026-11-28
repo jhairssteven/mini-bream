@@ -23,6 +23,7 @@ setup(
     entry_points={
         "console_scripts": [
             "topic_contract_node = boat_hal.topic_contract_node:main",
+            "sim_adapter = boat_hal.sim_adapter:main",
         ],
     },
 )

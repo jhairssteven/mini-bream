@@ -49,7 +49,7 @@ def kill_gazebo() -> None:
 def gazebo_ready() -> bool:
     return (
         shell(
-            f"{ros_env()} && timeout 4 ros2 topic echo /blueboat/sensors/gps/gps/fix --once 2>/dev/null | grep -q latitude"
+            f"{ros_env()} && timeout 4 ros2 topic echo /sensors/gps/gps/fix --qos-reliability best_effort --once 2>/dev/null | grep -q latitude"
         ).returncode
         == 0
     )

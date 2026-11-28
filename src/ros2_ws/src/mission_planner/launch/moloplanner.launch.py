@@ -33,9 +33,9 @@ def generate_launch_description():
             ],
             remappings=[
                 ('/next_waypoint/geo_pose', '/goal_geopose'),
-                ('/camera_origin/gps', '/blueboat/sensors/gps/gps/fix'),
-                ('/heading/imu/data', '/blueboat/sensors/imu/imu/data'),
-                ('/camera/input_image', '/blueboat/sensors/cameras/front_camera_sensor/image_raw'),
+                ('/camera_origin/gps', '/sensors/gps/gps/fix'),
+                ('/heading/imu/data', '/sensors/imu/imu/data'),
+                ('/camera/input_image', '/zed/zed/rgb/color/rect/image'),
                 #('/camera/image_id', ),
             ]
         ),

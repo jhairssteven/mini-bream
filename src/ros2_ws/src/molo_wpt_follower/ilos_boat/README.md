@@ -8,8 +8,8 @@ Run all experiments from inside `mini_bream_autonomy`. The launcher waits for th
 
 | Platform | Prerequisite (ROS graph) | Launcher |
 |----------|--------------------------|----------|
-| **sim** | `/blueboat/sensors/gps/gps/fix`, IMU, GT odometry | `./run_real_boat.sh --platform sim` |
-| **real** | `/wamv/sensors/gps/gps/fix`, IMU, `motor_controller` | `./run_real_boat.sh` |
+| **sim** | `/sensors/gps/gps/fix`, IMU, `/odom` (via sim adapter) | `./run_real_boat.sh --platform sim` |
+| **real** | `/sensors/gps/gps/fix`, IMU, `motor_controller` | `./run_real_boat.sh` |
 | **bench** | GPS + IMU only (thrust to sink topics) | `./run_real_boat.sh --bench` |
 
 **Results (sim):** `ilos_boat/results/<timestamp>/`  
@@ -59,7 +59,7 @@ U_{\mathrm{cmd}} = U_c \cdot s_{\mathrm{head}}(\tilde\psi) \cdot \frac{1}{1 + k_
 \tau_R = \tau_{\mathrm{surge}} + \tau_{\mathrm{yaw}}
 \]
 
-On the real boat, \(\tau_{L,R}\) are published directly to `/pwm/left_thrust_cmd` and `/pwm/right_thrust_cmd` (configured in `topics` in the boat overlay).
+On the real boat, \(\tau_{L,R}\) are published directly to `/thrusters/left/thrust_cmd` and `/thrusters/right/thrust_cmd` (configured in `topics` in the boat overlay).
 
 **Scoring:** RMSE of \(|e_y|\) from `/molo_mpc/cross_track_error` over the evaluate window. Target: **0.1 m**.
 
@@ -133,7 +133,7 @@ cd /workspace/ros2_ws/src/molo_wpt_follower/ilos_boat
 
 The launcher waits for GPS and IMU messages. `--platform real` also requires the `motor_controller` node.
 
-**Thrust path:** ILOS → `/pwm/*_thrust_cmd` → `motor_controller` → `pwm_daemon`.
+**Thrust path:** ILOS → `/thrusters/*/thrust_cmd` → `motor_controller` → `pwm_daemon`.
 
 **RViz** (ground station, while the run is active):
 

@@ -278,7 +278,7 @@ def run_boat_trial(
     )
 
     if need_gps:
-        gps_topic = cfg.get("topics", {}).get("gps", "/wamv/sensors/gps/gps/fix")
+        gps_topic = cfg.get("topics", {}).get("gps", "/sensors/gps/gps/fix")
         fix = wait_for_gps(wait_gps_timeout_s, gps_topic, cfg)
         if fix is None:
             print("[ilos] wait_gps failed", flush=True)

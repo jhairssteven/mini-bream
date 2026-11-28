@@ -2,7 +2,7 @@
 # EKF tuned to track NAV-RELPOSNED closely; IMU only smooths between ~8 Hz GPS updates.
 #
 # Toggle ekf.enabled / low_pass.enabled to select the definitive heading on
-# /wamv/sensors/imu/imu/data (controllers + gps_map_odom / Nav2). See heading/README.md.
+# /sensors/imu/imu/data (controllers + gps_map_odom / Nav2). See heading/README.md.
 
 /**:
   ros__parameters:

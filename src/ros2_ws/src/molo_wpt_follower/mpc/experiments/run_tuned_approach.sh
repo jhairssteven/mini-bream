@@ -98,7 +98,7 @@ if [ "$LAUNCH_GAZEBO" = "1" ]; then
   ros2 launch "$OPEN_WATER_LAUNCH" headless:=True &
   echo "Waiting for GPS..."
   for _ in $(seq 1 45); do
-    if timeout 4 ros2 topic echo /blueboat/sensors/gps/gps/fix --once 2>/dev/null | grep -q latitude; then
+    if timeout 4 ros2 topic echo /sensors/gps/gps/fix --qos-reliability best_effort --once 2>/dev/null | grep -q latitude; then
       echo "Gazebo ready."
       sleep 5
       break

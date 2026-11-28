@@ -7,8 +7,8 @@ platform:
   profile: mock
 
 topics:
-  gps: /mock/wamv/sensors/gps/gps/fix
-  imu: /mock/wamv/sensors/imu/imu/data
+  gps: /mock/sensors/gps/gps/fix
+  imu: /mock/sensors/imu/imu/data
   odometry: /mock/odom
   left_thrust: /molo_boat/thrust_left
   right_thrust: /molo_boat/thrust_right

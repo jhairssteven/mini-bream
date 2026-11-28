@@ -94,7 +94,7 @@ class MoloAstarPlannerNode(Node):
         self.create_subscription(Imu, '/heading/imu/data', self.imu_cb, 10)
         self.create_subscription(Image, '/camera/input_image', self.image_cb, 10)
         self.create_subscription(String, '/camera/image_id', self.imgid_cb, 10)
-        self.create_subscription(NavSatFix, '/wamv/sensors/gps/centered_gps/fix', self.current_gps_cb, qos_profile=QoSProfile(
+        self.create_subscription(NavSatFix, '/sensors/gps/gps/fix', self.current_gps_cb, qos_profile=QoSProfile(
             reliability=QoSReliabilityPolicy.BEST_EFFORT,
             durability=QoSDurabilityPolicy.VOLATILE,
             depth=1

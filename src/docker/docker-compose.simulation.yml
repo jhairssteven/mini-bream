@@ -2,7 +2,7 @@ name: mini-bream-simulation
 
 # BlueBoat in VRX open water (Gazebo Garden hydrodynamics + HAL topic bridges).
 #   cd src/docker && ./mini_bream_env.sh start sim
-#   ros2 topic echo /blueboat/sensors/gps/gps/fix
+#   ros2 topic echo /sensors/gps/gps/fix --qos-reliability best_effort
 
 services:
   simulation:

@@ -1,4 +1,8 @@
-"""Canonical ROS topic names shared by simulation and field hardware."""
+"""High-level ROS topic names shared by planning and control.
+
+Simulation fills these topics from Gazebo. The field stack publishes them
+directly. Callers do not switch names between the two.
+"""
 
 from __future__ import annotations
 
@@ -10,11 +14,11 @@ from typing import Any, Dict
 class TopicContract:
     """Stable interface between navigation stack and HAL providers."""
 
-    gps: str = "/blueboat/sensors/gps/gps/fix"
-    imu: str = "/blueboat/sensors/imu/imu/data"
-    ground_truth_odometry: str = "/blueboat/sensors/position/ground_truth_odometry"
-    left_thrust: str = "/blueboat/thrusters/left/thrust"
-    right_thrust: str = "/blueboat/thrusters/right/thrust"
+    gps: str = "/sensors/gps/gps/fix"
+    imu: str = "/sensors/imu/imu/data"
+    ground_truth_odometry: str = "/odom"
+    left_thrust: str = "/thrusters/left/thrust_cmd"
+    right_thrust: str = "/thrusters/right/thrust_cmd"
     lidar_points: str = "/rslidar_points"
     lidar_points_filtered: str = "/rslidar_points/filtered"
     lidar_imu: str = "/rslidar_imu_data"

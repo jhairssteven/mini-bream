@@ -1,3 +1,5 @@
+# Gazebo side of the HAL. `topics` are the high-level names (same as real.yaml).
+# `backend` is what Gazebo publishes and subscribes. sim_adapter bridges them.
 mode: simulation
 use_sim_time: true
 
@@ -9,17 +11,31 @@ model_name: blueboat
 
 boat:
   max_thrust_N: 250.0
+  # Normalized high-level command [-1, 1] times this value is Gazebo newtons.
+  # Matches the linear thruster map (c1 = 100) used by the field controllers.
+  newtons_per_unit: 100.0
   sim_thrust_scale: 1000.0
 
 topics:
-  gps: /blueboat/sensors/gps/gps/fix
-  imu: /blueboat/sensors/imu/imu/data
-  ground_truth_odometry: /blueboat/sensors/position/ground_truth_odometry
-  left_thrust: /blueboat/thrusters/left/thrust
-  right_thrust: /blueboat/thrusters/right/thrust
+  gps: /sensors/gps/gps/fix
+  imu: /sensors/imu/imu/data
+  ground_truth_odometry: /odom
+  left_thrust: /thrusters/left/thrust_cmd
+  right_thrust: /thrusters/right/thrust_cmd
   lidar_points: /rslidar_points
   lidar_points_filtered: /rslidar_points/filtered
   lidar_imu: /rslidar_imu_data
   zed_rgb_image: /zed/zed/rgb/color/rect/image
   zed_rgb_camera_info: /zed/zed/rgb/color/rect/camera_info
   zed_point_cloud: /zed/zed/point_cloud/cloud_registered
+
+backend:
+  gps: /blueboat/sensors/gps/gps/fix
+  imu: /blueboat/sensors/imu/imu/data
+  odometry: /blueboat/sensors/position/ground_truth_odometry
+  left_thrust: /blueboat/thrusters/left/thrust
+  right_thrust: /blueboat/thrusters/right/thrust
+  lidar_points: /blueboat/sensors/lidars/lidar_blueboat_sensor/points
+  tf: /blueboat/tf
+  tf_static: /blueboat/tf_static
+  frame_prefix: blueboat/

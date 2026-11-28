@@ -58,13 +58,8 @@ wait_for_topic() {
 }
 
 if [[ "${SKIP_CHECKS}" -eq 0 ]]; then
-  if [[ "${PLATFORM}" == "sim" ]]; then
-    wait_for_topic "/blueboat/sensors/gps/gps/fix" 20 \
-      || { echo "[ilos-boat] ERROR: missing /blueboat/sensors/gps/gps/fix" >&2; exit 1; }
-  else
-    wait_for_topic "/wamv/sensors/gps/gps/fix" 20 \
-      || { echo "[ilos-boat] ERROR: missing /wamv/sensors/gps/gps/fix" >&2; exit 1; }
-  fi
+  wait_for_topic "/sensors/gps/gps/fix" 20 \
+    || { echo "[ilos-boat] ERROR: missing /sensors/gps/gps/fix" >&2; exit 1; }
 fi
 
 CFG_DIR="${SCRIPT_DIR}/results/stack_run"

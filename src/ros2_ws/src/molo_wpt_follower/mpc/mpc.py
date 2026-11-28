@@ -16,7 +16,7 @@ import yaml
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
-from std_msgs.msg import Float64, Float32
+from std_msgs.msg import Float32
 from tf_transformations import euler_from_quaternion
 
 MPC_DIR = Path(__file__).resolve().parent
@@ -84,7 +84,6 @@ class MpcFollowerNode(Node):
         super().__init__("molo_mpc_follower")
         self.cfg = config
         self.frame_id = config.get("frame_id", "world")
-        self.sim_enable = bool(config.get("sim_enable", True))
         topics = config.get("topics", {})
 
         boat = BoatParameters.from_dict(config.get("boat", {}))
@@ -119,7 +118,6 @@ class MpcFollowerNode(Node):
             )
             self._velocity_mpc = self.mpc
         self._thrust_max = boat.max_thrust_N
-        self._sim_scale = 1000.0 if self.sim_enable else 1.0
 
         dubins_cfg = config.get("dubins", {})
         self._dubins = DubinsPlanner(
@@ -167,12 +165,11 @@ class MpcFollowerNode(Node):
         odom_topic = topics.get("odometry", "/odom")
         self.create_subscription(Odometry, odom_topic, self._odom_cb, qos_s)
 
-        thrust_t = Float64 if self.sim_enable else Float32
         self._left_pub = self.create_publisher(
-            thrust_t, topics.get("left_thrust", "/wamv/thrusters/left/thrust"), qos_s
+            Float32, topics.get("left_thrust", "/thrusters/left/thrust_cmd"), qos_s
         )
         self._right_pub = self.create_publisher(
-            thrust_t, topics.get("right_thrust", "/wamv/thrusters/right/thrust"), qos_s
+            Float32, topics.get("right_thrust", "/thrusters/right/thrust_cmd"), qos_s
         )
 
         traj_cfg = config.get("trajectory", {})
@@ -258,11 +255,10 @@ class MpcFollowerNode(Node):
         )
 
     def _publish_thrust(self, thrust: np.ndarray) -> None:
-        tl = float(np.clip(thrust[0] / self._thrust_max, -1.0, 1.0) * self._sim_scale)
-        tr = float(np.clip(thrust[1] / self._thrust_max, -1.0, 1.0) * self._sim_scale)
-        t = Float64 if self.sim_enable else Float32
-        self._left_pub.publish(t(data=tl))
-        self._right_pub.publish(t(data=tr))
+        tl = float(np.clip(thrust[0] / self._thrust_max, -1.0, 1.0))
+        tr = float(np.clip(thrust[1] / self._thrust_max, -1.0, 1.0))
+        self._left_pub.publish(Float32(data=tl))
+        self._right_pub.publish(Float32(data=tr))
 
     def _control_loop(self) -> None:
         if (

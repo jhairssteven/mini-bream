@@ -39,8 +39,8 @@ Run the H0 lemniscate MPC experiment inside mini_bream_autonomy.
 
 Prerequisites (must already be on the ROS graph):
 
-  --platform sim    GPS/IMU/GT odom on /blueboat/sensors/...
-  --platform real   GPS/IMU on /wamv/sensors/... and motor_controller
+  --platform sim    high-level GPS, IMU, and /odom via the sim adapter
+  --platform real   GPS/IMU on /sensors/... and motor_controller
   --platform bench  GPS/IMU only (thrust published to sink topics)
 
 Options:
@@ -86,7 +86,7 @@ wait_for_topic() {
 wait_for_gps_msg() {
   local topic="$1"
   local timeout_s="${2:-20}"
-  timeout "${timeout_s}" ros2 topic echo "${topic}" --once 2>/dev/null | grep -q latitude
+  timeout "${timeout_s}" ros2 topic echo "${topic}" --qos-reliability best_effort --once 2>/dev/null | grep -q latitude
 }
 
 node_on_graph() {
@@ -114,29 +114,29 @@ check_platform_graph() {
   local platform="$1"
   case "${platform}" in
     sim)
-      log "Checking sim topics..."
-      wait_for_topic "/blueboat/sensors/gps/gps/fix" 20 \
-        || die "missing /blueboat/sensors/gps/gps/fix (is blueboat_sim / Gazebo publishing?)"
-      wait_for_topic "/blueboat/sensors/imu/imu/data" 10 \
-        || die "missing /blueboat/sensors/imu/imu/data"
-      wait_for_topic "/blueboat/sensors/position/ground_truth_odometry" 10 \
-        || die "missing /blueboat/sensors/position/ground_truth_odometry"
-      log "Waiting for GPS message on /blueboat/sensors/gps/gps/fix..."
-      wait_for_gps_msg "/blueboat/sensors/gps/gps/fix" 20 \
-        || die "no GPS message on /blueboat/sensors/gps/gps/fix"
+      log "Checking high-level topics from the sim adapter..."
+      wait_for_topic "/sensors/gps/gps/fix" 20 \
+        || die "missing /sensors/gps/gps/fix (is the sim adapter running?)"
+      wait_for_topic "/sensors/imu/imu/data" 10 \
+        || die "missing /sensors/imu/imu/data"
+      wait_for_topic "/odom" 10 \
+        || die "missing /odom"
+      log "Waiting for GPS message on /sensors/gps/gps/fix..."
+      wait_for_gps_msg "/sensors/gps/gps/fix" 20 \
+        || die "no GPS message on /sensors/gps/gps/fix"
       ;;
     real|bench)
       log "Checking boat sensor topics..."
-      wait_for_topic "/wamv/sensors/gps/gps/fix" 20 \
-        || die "missing /wamv/sensors/gps/gps/fix (is frontseat GPS publishing?)"
-      wait_for_topic "/wamv/sensors/imu/imu/data" 10 \
-        || die "missing /wamv/sensors/imu/imu/data"
-      log "Waiting for GPS message on /wamv/sensors/gps/gps/fix..."
-      wait_for_gps_msg "/wamv/sensors/gps/gps/fix" 15 \
-        || die "no GPS message on /wamv/sensors/gps/gps/fix"
+      wait_for_topic "/sensors/gps/gps/fix" 20 \
+        || die "missing /sensors/gps/gps/fix (is frontseat GPS publishing?)"
+      wait_for_topic "/sensors/imu/imu/data" 10 \
+        || die "missing /sensors/imu/imu/data"
+      log "Waiting for GPS message on /sensors/gps/gps/fix..."
+      wait_for_gps_msg "/sensors/gps/gps/fix" 15 \
+        || die "no GPS message on /sensors/gps/gps/fix"
       if [[ "${platform}" == "real" ]]; then
         if ! node_on_graph "motor_controller"; then
-          die "node motor_controller not on the graph (needed for /pwm/*_thrust_cmd)"
+          die "node motor_controller not on the graph (needed for /thrusters/*/thrust_cmd)"
         fi
       fi
       ;;

@@ -21,13 +21,13 @@ from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, Opaqu
 from launch.substitutions import LaunchConfiguration
 
 CORE_TOPICS = [
-    '/pwm/left_thrust_cmd',
-    '/pwm/right_thrust_cmd',
+    '/thrusters/left/thrust_cmd',
+    '/thrusters/right/thrust_cmd',
     # GPS / RTK
     '/fix/rover',
     '/fix/base',
-    '/wamv/sensors/gps/gps/fix',
-    '/wamv/sensors/imu/imu/data',
+    '/sensors/gps/gps/fix',
+    '/sensors/imu/imu/data',
     '/heading/deg',
     '/odom',
     '/gps/center/recent_path',

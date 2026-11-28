@@ -124,8 +124,8 @@ class NavGoalToWaypoint:
         
         # Subscribers
         self.goal_sub = node.create_subscription(PoseStamped, '/goal_pose', self.goal_callback, 10)
-        self.gps_sub = node.create_subscription(NavSatFix, '/wamv/sensors/gps/centered_gps/fix', self.gps_callback, qos_best_effort_volatile)
-        self.imu_sub = node.create_subscription(Imu, '/wamv/sensors/imu/imu/data', self.imu_callback, qos_best_effort_volatile)
+        self.gps_sub = node.create_subscription(NavSatFix, '/sensors/gps/gps/fix', self.gps_callback, qos_best_effort_volatile)
+        self.imu_sub = node.create_subscription(Imu, '/sensors/imu/imu/data', self.imu_callback, qos_best_effort_volatile)
         self.send_mission_sub = node.create_subscription(Path, '/rviz_path', self.buildMissionFromPoseArray, qos_best_effort_volatile)
 
         # Publishers

@@ -73,22 +73,15 @@ def test_forward_tracking_still_pushes() -> None:
     print(f"OK underspeed accel: X={x:.2f}")
 
 
-def test_sim_publishes_newtons_not_scaled_norm() -> None:
-    """Gazebo thruster topics are force [N]; tiny X must not become ±20 via n*1000."""
+def test_platform_publishes_normalized_command() -> None:
+    """Commands are fmap.inverse in [-1, 1]. Logged forces stay in newtons."""
     fmap = ThrusterMap(t_max=100.0, n_db=0.02, c1=100.0, c2=0.0)
-    # Allocated ~0.5 N/side — old path deadband→n=0.02→pub=20
-    cmd_l, cmd_r, fl, fr = platform_thrust_commands(
-        0.5, 0.5, fmap, sim_enable=True
-    )
-    assert abs(cmd_l - 0.5) < 1e-9 and abs(cmd_r - 0.5) < 1e-9
-    assert abs(fl - 0.5) < 1e-9 and abs(fr - 0.5) < 1e-9
-    # Real boat still gets normalized via f^{-1} (with deadband floor)
-    n_l, n_r, _, _ = platform_thrust_commands(0.5, 0.5, fmap, sim_enable=False)
+    n_l, n_r, fl, fr = platform_thrust_commands(0.5, 0.5, fmap)
     assert abs(n_l - 0.02) < 1e-9 and abs(n_r - 0.02) < 1e-9  # n_db bump
-    # Full stick maps to plant max
-    n_full, _, _, _ = platform_thrust_commands(100.0, 100.0, fmap, sim_enable=False)
+    assert abs(fl - 0.5) < 1e-9 and abs(fr - 0.5) < 1e-9
+    n_full, _, _, _ = platform_thrust_commands(100.0, 100.0, fmap)
     assert abs(n_full - 1.0) < 1e-9
-    print(f"OK platform cmds: sim={cmd_l:.2f} N  real n={n_l:.3f}  full n={n_full:.1f}")
+    print(f"OK platform cmds: n={n_l:.3f} force={fl:.2f} N  full n={n_full:.1f}")
 
 
 def test_plant_limits_allow_near_2mps() -> None:
@@ -108,7 +101,7 @@ def main() -> int:
     test_surge_overspeed_brake_clamped()
     test_allocator_priority_arms_at_low_x()
     test_forward_tracking_still_pushes()
-    test_sim_publishes_newtons_not_scaled_norm()
+    test_platform_publishes_normalized_command()
     test_plant_limits_allow_near_2mps()
     print("Test A PASSED")
     return 0
