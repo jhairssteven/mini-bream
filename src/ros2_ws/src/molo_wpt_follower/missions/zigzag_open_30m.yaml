@@ -1,0 +1,22 @@
+# Distinctive open zig-zag (~36 m polyline) for custom-mission smoke tests.
+# Shape is clearly not a lemniscate — useful to verify --overlay + ref_path.csv.
+#
+# Smoke (GS-MPC-ILOS):
+#   cd ground_speed_mpc_ilos
+#   ./run_real_boat.sh --platform sim --overlay ../missions/zigzag_open_30m.yaml --smoke
+
+waypoints:
+  relative_to_start: true
+  points:
+    - {x: 0.0, y: 0.0}
+    - {x: 12.0, y: 0.0}
+    - {x: 12.0, y: 8.0}
+    - {x: 24.0, y: 8.0}
+    - {x: 24.0, y: -4.0}
+    - {x: 36.0, y: -4.0}
+
+path:
+  closed: false
+  resample_step_m: 0.4
+  cruise_speed_mps: 0.30
+  smooth_dubins: true

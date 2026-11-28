@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mission Editor — ENU waypoints → YAML</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2332;
+    --border: #2d3a4d;
+    --text: #e7ecf3;
+    --muted: #8b9bb4;
+    --accent: #3d9cf0;
+    --accent-dim: #2a6fad;
+    --path: #5eead4;
+    --wp: #fbbf24;
+    --origin: #f87171;
+    --grid: #243044;
+    --ok: #34d399;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.65rem 1rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  header .hint {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-left: auto;
+  }
+  button, label.file-btn {
+    background: var(--accent-dim);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  button:hover, label.file-btn:hover { background: var(--accent); }
+  button.secondary {
+    background: transparent;
+    border-color: var(--border);
+  }
+  button.secondary:hover { background: var(--border); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  label.file-btn input { display: none; }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .toggle input { accent-color: var(--accent); }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    min-height: 0;
+  }
+  #canvas-wrap {
+    position: relative;
+    background: #0a0e14;
+    min-height: 0;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  #coords {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: rgba(15, 20, 25, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.3rem 0.55rem;
+    font-family: ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  aside {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 0.75rem;
+    overflow: auto;
+    font-size: 0.8rem;
+  }
+  aside h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .stat { margin: 0.25rem 0; color: var(--text); }
+  .stat span { color: var(--path); font-family: ui-monospace, monospace; }
+  #wp-list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    max-height: 40vh;
+    overflow: auto;
+  }
+  #wp-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid var(--border);
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+  }
+  #wp-list button {
+    padding: 0.1rem 0.35rem;
+    font-size: 0.65rem;
+  }
+  .fields {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .fields label {
+    display: grid;
+    gap: 0.15rem;
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+  .fields input[type="number"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 3px;
+    padding: 0.3rem 0.4rem;
+    font-family: ui-monospace, monospace;
+  }
+  #status {
+    margin-top: 0.75rem;
+    color: var(--ok);
+    min-height: 1.2em;
+    font-size: 0.75rem;
+  }
+  #status.err { color: #f87171; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    aside { border-left: none; border-top: 1px solid var(--border); max-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mission Editor</h1>
+  <span class="hint">Local ENU meters · click to add waypoints · export matches <code>build_mission_path</code></span>
+  <div class="toolbar">
+    <label class="toggle"><input type="checkbox" id="closed" /> Closed path</label>
+    <button type="button" id="btn-undo" class="secondary" title="Ctrl+Z">Undo</button>
+    <button type="button" id="btn-clear" class="secondary">Clear</button>
+    <button type="button" id="btn-download">Download YAML</button>
+    <label class="file-btn">Load YAML<input type="file" id="file-load" accept=".yaml,.yml,text/yaml,text/plain" /></label>
+  </div>
+</header>
+<main>
+  <div id="canvas-wrap">
+    <canvas id="cv"></canvas>
+    <div id="coords">x: —  y: —</div>
+  </div>
+  <aside>
+    <h2>Mission</h2>
+    <div class="stat">Waypoints: <span id="n-wp">0</span></div>
+    <div class="stat">Path length: <span id="len-m">0.0</span> m</div>
+    <div class="stat">Extent: <span id="extent">—</span></div>
+    <ul id="wp-list"></ul>
+    <div class="fields">
+      <label>resample_step_m
+        <input type="number" id="resample" value="0.4" min="0.05" step="0.05" />
+      </label>
+      <label>cruise_speed_mps
+        <input type="number" id="cruise" value="0.30" min="0.05" step="0.05" />
+      </label>
+      <label class="toggle" style="display:flex; margin-top:0.25rem">
+        <input type="checkbox" id="smooth" checked /> smooth_dubins
+      </label>
+    </div>
+    <div id="status"></div>
+  </aside>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  const canvas = document.getElementById("cv");
+  const ctx = canvas.getContext("2d");
+  const coordsEl = document.getElementById("coords");
+  const statusEl = document.getElementById("status");
+  const listEl = document.getElementById("wp-list");
+
+  /** @type {{x:number,y:number}[]} */
+  let points = [];
+  let hover = null;
+  // View: world meters → canvas. Origin at center; +x right (East), +y up (North).
+  let scale = 8; // px per meter
+  let ox = 0; // canvas px of world (0,0)
+  let oy = 0;
+
+  function setStatus(msg, err) {
+    statusEl.textContent = msg || "";
+    statusEl.className = err ? "err" : "";
+  }
+
+  function pathLength(pts) {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i].x - pts[i - 1].x;
+      const dy = pts[i].y - pts[i - 1].y;
+      L += Math.hypot(dx, dy);
+    }
+    if (document.getElementById("closed").checked && pts.length >= 2) {
+      const dx = pts[0].x - pts[pts.length - 1].x;
+      const dy = pts[0].y - pts[pts.length - 1].y;
+      L += Math.hypot(dx, dy);
+    }
+    return L;
+  }
+
+  function extent(pts) {
+    if (!pts.length) return "—";
+    let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    for (const p of pts) {
+      xmin = Math.min(xmin, p.x); xmax = Math.max(xmax, p.x);
+      ymin = Math.min(ymin, p.y); ymax = Math.max(ymax, p.y);
+    }
+    return `${(xmax - xmin).toFixed(1)} × ${(ymax - ymin).toFixed(1)} m`;
+  }
+
+  function updateSidebar() {
+    document.getElementById("n-wp").textContent = String(points.length);
+    document.getElementById("len-m").textContent = pathLength(points).toFixed(1);
+    document.getElementById("extent").textContent = extent(points);
+    listEl.innerHTML = "";
+    points.forEach((p, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span>#${i}  ${p.x.toFixed(2)}, ${p.y.toFixed(2)}</span>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "secondary";
+      btn.textContent = "×";
+      btn.title = "Remove";
+      btn.addEventListener("click", () => {
+        points.splice(i, 1);
+        updateSidebar();
+        draw();
+      });
+      li.appendChild(btn);
+      listEl.appendChild(li);
+    });
+    document.getElementById("btn-undo").disabled = points.length === 0;
+    document.getElementById("btn-clear").disabled = points.length === 0;
+  }
+
+  function worldToCanvas(x, y) {
+    return { cx: ox + x * scale, cy: oy - y * scale };
+  }
+
+  function canvasToWorld(cx, cy) {
+    return { x: (cx - ox) / scale, y: (oy - cy) / scale };
+  }
+
+  function niceStep(raw) {
+    const exp = Math.floor(Math.log10(raw));
+    const f = raw / Math.pow(10, exp);
+    let nf;
+    if (f < 1.5) nf = 1;
+    else if (f < 3.5) nf = 2;
+    else if (f < 7.5) nf = 5;
+    else nf = 10;
+    return nf * Math.pow(10, exp);
+  }
+
+  function drawGrid() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = "#0a0e14";
+    ctx.fillRect(0, 0, w, h);
+
+    const stepM = niceStep(40 / scale); // ~40 px between major lines
+    const minor = stepM / 5;
+
+    const x0 = canvasToWorld(0, 0).x;
+    const x1 = canvasToWorld(w, 0).x;
+    const y0 = canvasToWorld(0, h).y;
+    const y1 = canvasToWorld(0, 0).y;
+
+    const startX = Math.floor(x0 / minor) * minor;
+    const startY = Math.floor(y0 / minor) * minor;
+
+    ctx.lineWidth = 1;
+    for (let x = startX; x <= x1 + 1e-9; x += minor) {
+      const { cx } = worldToCanvas(x, 0);
+      const major = Math.abs(x / stepM - Math.round(x / stepM)) < 1e-6;
+      ctx.strokeStyle = major ? "#2a3a52" : "#1a2434";
+      ctx.beginPath();
+      ctx.moveTo(cx + 0.5, 0);
+      ctx.lineTo(cx + 0.5, h);
+      ctx.stroke();
+    }
+    for (let y = startY; y <= y1 + 1e-9; y += minor) {
+      const { cy } = worldToCanvas(0, y);
+      const major = Math.abs(y / stepM - Math.round(y / stepM)) < 1e-6;
+      ctx.strokeStyle = major ? "#2a3a52" : "#1a2434";
+      ctx.beginPath();
+      ctx.moveTo(0, cy + 0.5);
+      ctx.lineTo(w, cy + 0.5);
+      ctx.stroke();
+    }
+
+    // Axes
+    const o = worldToCanvas(0, 0);
+    ctx.strokeStyle = "#3d5270";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, o.cy); ctx.lineTo(w, o.cy);
+    ctx.moveTo(o.cx, 0); ctx.lineTo(o.cx, h);
+    ctx.stroke();
+
+    // Scale bar (bottom-right)
+    const barM = stepM;
+    const barPx = barM * scale;
+    const bx = w - 24 - barPx;
+    const by = h - 28;
+    ctx.fillStyle = "#e7ecf3";
+    ctx.strokeStyle = "#e7ecf3";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + barPx, by);
+    ctx.moveTo(bx, by - 4);
+    ctx.lineTo(bx, by + 4);
+    ctx.moveTo(bx + barPx, by - 4);
+    ctx.lineTo(bx + barPx, by + 4);
+    ctx.stroke();
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`${barM} m`, bx + barPx / 2, by - 8);
+
+    // ENU labels
+    ctx.fillStyle = "#8b9bb4";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("E (+x) →", o.cx + 8, o.cy - 8);
+    ctx.fillText("N (+y) ↑", o.cx + 8, 18);
+  }
+
+  function draw() {
+    drawGrid();
+    const closed = document.getElementById("closed").checked;
+
+    if (points.length) {
+      ctx.strokeStyle = "#5eead4";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const p0 = worldToCanvas(points[0].x, points[0].y);
+      ctx.moveTo(p0.cx, p0.cy);
+      for (let i = 1; i < points.length; i++) {
+        const p = worldToCanvas(points[i].x, points[i].y);
+        ctx.lineTo(p.cx, p.cy);
+      }
+      if (closed && points.length >= 2) {
+        ctx.lineTo(p0.cx, p0.cy);
+      }
+      ctx.stroke();
+
+      // Direction ticks
+      ctx.fillStyle = "#5eead4";
+      for (let i = 1; i < points.length; i++) {
+        const a = worldToCanvas(points[i - 1].x, points[i - 1].y);
+        const b = worldToCanvas(points[i].x, points[i].y);
+        const ang = Math.atan2(b.cy - a.cy, b.cx - a.cx);
+        const mx = (a.cx + b.cx) / 2;
+        const my = (a.cy + b.cy) / 2;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-4, 4);
+        ctx.lineTo(-4, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    points.forEach((p, i) => {
+      const c = worldToCanvas(p.x, p.y);
+      ctx.beginPath();
+      ctx.arc(c.cx, c.cy, i === 0 ? 7 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? "#f87171" : "#fbbf24";
+      ctx.fill();
+      ctx.strokeStyle = "#0a0e14";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "#e7ecf3";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(String(i), c.cx + 8, c.cy - 6);
+    });
+
+    if (hover && points.length) {
+      const last = points[points.length - 1];
+      const a = worldToCanvas(last.x, last.y);
+      const b = worldToCanvas(hover.x, hover.y);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#3d9cf0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(a.cx, a.cy);
+      ctx.lineTo(b.cx, b.cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function resize() {
+    const wrap = document.getElementById("canvas-wrap");
+    const dpr = window.devicePixelRatio || 1;
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Keep world origin roughly centered-left so positive N/E has room
+    ox = w * 0.35;
+    oy = h * 0.55;
+    draw();
+  }
+
+  function snap(v) {
+    // Soft snap to 0.5 m for cleaner YAML
+    return Math.round(v * 2) / 2;
+  }
+
+  canvas.addEventListener("click", (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const w = canvasToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+    points.push({ x: snap(w.x), y: snap(w.y) });
+    setStatus(`Added waypoint #${points.length - 1}`);
+    updateSidebar();
+    draw();
+  });
+
+  canvas.addEventListener("mousemove", (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const w = canvasToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+    hover = { x: snap(w.x), y: snap(w.y) };
+    coordsEl.textContent = `x: ${hover.x.toFixed(2)} m   y: ${hover.y.toFixed(2)} m`;
+    draw();
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    hover = null;
+    coordsEl.textContent = "x: —  y: —";
+    draw();
+  });
+
+  canvas.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+    const before = canvasToWorld(mx, my);
+    const factor = ev.deltaY < 0 ? 1.12 : 1 / 1.12;
+    scale = Math.min(80, Math.max(1.5, scale * factor));
+    const after = canvasToWorld(mx, my);
+    ox += (after.x - before.x) * scale;
+    oy -= (after.y - before.y) * scale;
+    draw();
+  }, { passive: false });
+
+  document.getElementById("btn-undo").addEventListener("click", () => {
+    if (!points.length) return;
+    points.pop();
+    setStatus("Undid last waypoint");
+    updateSidebar();
+    draw();
+  });
+
+  document.getElementById("btn-clear").addEventListener("click", () => {
+    points = [];
+    setStatus("Cleared");
+    updateSidebar();
+    draw();
+  });
+
+  document.getElementById("closed").addEventListener("change", () => {
+    updateSidebar();
+    draw();
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+      ev.preventDefault();
+      document.getElementById("btn-undo").click();
+    }
+  });
+
+  function fmtNum(n) {
+    const s = Number(n).toFixed(2);
+    return s.replace(/\.?0+$/, "") === "" ? "0.0" : (Math.abs(n - Math.round(n)) < 1e-9 ? n.toFixed(1) : Number(n).toFixed(2));
+  }
+
+  function buildYaml() {
+    if (points.length < 2) {
+      throw new Error("Need at least 2 waypoints");
+    }
+    const closed = document.getElementById("closed").checked;
+    const resample = Number(document.getElementById("resample").value) || 0.4;
+    const cruise = Number(document.getElementById("cruise").value) || 0.3;
+    const smooth = document.getElementById("smooth").checked;
+    const lines = [];
+    lines.push("# Mission overlay for molo_wpt_follower (build_mission_path).");
+    lines.push("# Load with: ./run_real_boat.sh --platform sim --overlay <this-file>");
+    lines.push("waypoints:");
+    lines.push("  relative_to_start: true");
+    lines.push("  points:");
+    for (const p of points) {
+      lines.push(`    - {x: ${fmtNum(p.x)}, y: ${fmtNum(p.y)}}`);
+    }
+    lines.push("path:");
+    lines.push(`  closed: ${closed}`);
+    lines.push(`  resample_step_m: ${resample}`);
+    lines.push(`  cruise_speed_mps: ${cruise}`);
+    lines.push(`  smooth_dubins: ${smooth}`);
+    lines.push("");
+    return lines.join("\n");
+  }
+
+  document.getElementById("btn-download").addEventListener("click", () => {
+    try {
+      const yaml = buildYaml();
+      const blob = new Blob([yaml], { type: "text/yaml" });
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
+      a.href = URL.createObjectURL(blob);
+      a.download = `mission_${stamp}.yaml`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus("Downloaded YAML overlay");
+    } catch (e) {
+      setStatus(String(e.message || e), true);
+    }
+  });
+
+  /** Minimal YAML subset parser for our overlay schema (no external deps). */
+  function parseOverlayYaml(text) {
+    const pts = [];
+    let relative = true;
+    let closed = false;
+    let resample = 0.4;
+    let cruise = 0.3;
+    let smooth = true;
+    let inPoints = false;
+
+    const lines = text.split(/\r?\n/);
+    for (let raw of lines) {
+      const line = raw.replace(/#.*$/, "");
+      if (!line.trim()) continue;
+
+      const rel = line.match(/^\s*relative_to_start:\s*(true|false)\s*$/i);
+      if (rel) { relative = rel[1].toLowerCase() === "true"; continue; }
+
+      if (/^\s*points:\s*$/.test(line)) { inPoints = true; continue; }
+      if (/^\s*path:\s*$/.test(line) || (/^\S/.test(line) && !/^\s*waypoints:/.test(line))) {
+        inPoints = false;
+      }
+
+      const ptInline = line.match(/^\s*-\s*\{?\s*x:\s*([-0-9.eE+]+)\s*,\s*y:\s*([-0-9.eE+]+)\s*\}?\s*$/);
+      if (inPoints && ptInline) {
+        pts.push({ x: parseFloat(ptInline[1]), y: parseFloat(ptInline[2]) });
+        continue;
+      }
+      // Multi-line form:
+      // - x: 1.0
+      //   y: 2.0
+      const ptX = line.match(/^\s*-\s*x:\s*([-0-9.eE+]+)\s*$/);
+      if (inPoints && ptX) {
+        pts.push({ x: parseFloat(ptX[1]), y: NaN });
+        continue;
+      }
+      const ptY = line.match(/^\s+y:\s*([-0-9.eE+]+)\s*$/);
+      if (inPoints && ptY && pts.length && Number.isNaN(pts[pts.length - 1].y)) {
+        pts[pts.length - 1].y = parseFloat(ptY[1]);
+        continue;
+      }
+
+      const mClosed = line.match(/^\s*closed:\s*(true|false)\s*$/i);
+      if (mClosed) { closed = mClosed[1].toLowerCase() === "true"; continue; }
+      const mRes = line.match(/^\s*resample_step_m:\s*([-0-9.eE+]+)\s*$/);
+      if (mRes) { resample = parseFloat(mRes[1]); continue; }
+      const mCruise = line.match(/^\s*cruise_speed_mps:\s*([-0-9.eE+]+)\s*$/);
+      if (mCruise) { cruise = parseFloat(mCruise[1]); continue; }
+      const mSmooth = line.match(/^\s*smooth_dubins:\s*(true|false)\s*$/i);
+      if (mSmooth) { smooth = mSmooth[1].toLowerCase() === "true"; continue; }
+    }
+
+    const cleaned = pts.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+    if (cleaned.length < 2) {
+      throw new Error("YAML has fewer than 2 waypoints.points");
+    }
+    return { points: cleaned, relative, closed, resample, cruise, smooth };
+  }
+
+  document.getElementById("file-load").addEventListener("change", async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = parseOverlayYaml(text);
+      points = data.points;
+      document.getElementById("closed").checked = data.closed;
+      document.getElementById("resample").value = String(data.resample);
+      document.getElementById("cruise").value = String(data.cruise);
+      document.getElementById("smooth").checked = data.smooth;
+      // Fit view
+      let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+      for (const p of points) {
+        xmin = Math.min(xmin, p.x); xmax = Math.max(xmax, p.x);
+        ymin = Math.min(ymin, p.y); ymax = Math.max(ymax, p.y);
+      }
+      const wrap = document.getElementById("canvas-wrap");
+      const pad = 1.25;
+      const spanX = Math.max(10, (xmax - xmin) * pad);
+      const spanY = Math.max(10, (ymax - ymin) * pad);
+      scale = Math.min(wrap.clientWidth / spanX, wrap.clientHeight / spanY) * 0.85;
+      const midX = (xmin + xmax) / 2;
+      const midY = (ymin + ymax) / 2;
+      ox = wrap.clientWidth / 2 - midX * scale;
+      oy = wrap.clientHeight / 2 + midY * scale;
+      setStatus(`Loaded ${points.length} waypoints from ${file.name}`);
+      updateSidebar();
+      draw();
+    } catch (e) {
+      setStatus(String(e.message || e), true);
+    }
+  });
+
+  window.addEventListener("resize", resize);
+  resize();
+  updateSidebar();
+})();
+</script>
+</body>
+</html>

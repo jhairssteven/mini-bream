@@ -1,0 +1,15 @@
+# Mission overlay for molo_wpt_follower (build_mission_path).
+# Load with: ./run_real_boat.sh --platform sim --overlay <this-file>
+waypoints:
+  relative_to_start: true
+  points:
+    - {x: 21.50, y: 2.50}
+    - {x: 24.0, y: 15.50}
+    - {x: 13.50, y: 25.0}
+    - {x: 36.50, y: 29.0}
+    - {x: 36.50, y: 5.50}
+path:
+  closed: false
+  resample_step_m: 0.4
+  cruise_speed_mps: 0.3
+  smooth_dubins: true

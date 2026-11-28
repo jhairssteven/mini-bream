@@ -1,0 +1,22 @@
+# Example open polyline mission overlay for molo_wpt_follower.
+# When waypoints.points is set, build_mission_path uses these vertices
+# (lemniscate / other trajectory blocks in the base config are ignored).
+#
+# Usage:
+#   cd ground_speed_mpc_ilos   # or ilos_boat / h0_boat
+#   ./run_real_boat.sh --platform sim --overlay ../missions/example_open_polyline.yaml
+#
+# Draw / edit graphically: open tools/mission_editor.html in a browser.
+
+waypoints:
+  relative_to_start: true
+  points:
+    - {x: 0.0, y: 0.0}
+    - {x: 15.0, y: 5.0}
+    - {x: 25.0, y: 0.0}
+
+path:
+  closed: false
+  resample_step_m: 0.4
+  cruise_speed_mps: 0.30
+  smooth_dubins: true
