@@ -17,13 +17,13 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Point, Pose, Quaternion, Vector3
 from rclpy.node import Node
-from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import PointCloud2, PointField
 from std_msgs.msg import ColorRGBA, Header
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
+from frontseat.qos_profiles import best_effort_volatile_qos
 from frontseat.lidar_filtering.pc_clustering.dbscan import (
     ClusterBox,
     ClusterParams,
@@ -87,16 +87,8 @@ class PcClusteringNode(Node):
             self._config.get('radius_frame', 'base_link'),
         )
 
-        sensor_qos = QoSProfile(
-            reliability=QoSReliabilityPolicy.RELIABLE,
-            durability=QoSDurabilityPolicy.VOLATILE,
-            depth=5,
-        )
-        marker_qos = QoSProfile(
-            reliability=QoSReliabilityPolicy.RELIABLE,
-            durability=QoSDurabilityPolicy.TRANSIENT_LOCAL,
-            depth=1,
-        )
+        sensor_qos = best_effort_volatile_qos
+        marker_qos = best_effort_volatile_qos
 
         self._tf_buffer = Buffer()
         self._tf_listener = TransformListener(self._tf_buffer, self)

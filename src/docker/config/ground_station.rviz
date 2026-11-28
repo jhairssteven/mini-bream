@@ -135,7 +135,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /rslidar_points/filtered
       Use Fixed Frame: true
       Use rainbow: true
@@ -169,7 +169,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /rslidar_points/self_removed
       Use Fixed Frame: true
       Use rainbow: true
@@ -183,7 +183,7 @@ Visualization Manager:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /self_filter/debug_markers
       Value: false
     - Class: rviz_default_plugins/Image
@@ -306,7 +306,7 @@ Visualization Manager:
             Durability Policy: Volatile
             Filter size: 10
             History Policy: Keep Last
-            Reliability Policy: Reliable
+            Reliability Policy: Best Effort
             Value: /rslidar_points/waterline_colored
           Use Fixed Frame: true
           Use rainbow: false
@@ -340,7 +340,7 @@ Visualization Manager:
             Durability Policy: Volatile
             Filter size: 10
             History Policy: Keep Last
-            Reliability Policy: Reliable
+            Reliability Policy: Best Effort
             Value: /rslidar_points/waterline_removed
           Use Fixed Frame: true
           Use rainbow: false
@@ -352,9 +352,9 @@ Visualization Manager:
             {}
           Topic:
             Depth: 5
-            Durability Policy: Transient Local
+            Durability Policy: Volatile
             History Policy: Keep Last
-            Reliability Policy: Reliable
+            Reliability Policy: Best Effort
             Value: /waterline_ransac/debug_markers
           Value: false
       Enabled: true

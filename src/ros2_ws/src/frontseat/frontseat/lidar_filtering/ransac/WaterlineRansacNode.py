@@ -16,7 +16,6 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import Point, Pose, Quaternion, Vector3
 from rclpy.node import Node
-from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import PointCloud2, PointField
 from std_msgs.msg import ColorRGBA, Header
@@ -83,11 +82,7 @@ class WaterlineRansacNode(Node):
 
         cloud_sub_qos = best_effort_volatile_qos
         cloud_pub_qos = best_effort_volatile_qos
-        marker_qos = QoSProfile(
-            reliability=QoSReliabilityPolicy.RELIABLE,
-            durability=QoSDurabilityPolicy.TRANSIENT_LOCAL,
-            depth=1,
-        )
+        marker_qos = best_effort_volatile_qos
 
         self._tf_buffer = Buffer()
         self._tf_listener = TransformListener(self._tf_buffer, self)

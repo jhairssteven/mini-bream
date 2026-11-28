@@ -11,6 +11,30 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, PushRosNamespace
 
 from blueboat_sim.vrx import bridges as vrx_bridges
+from blueboat_sim.vrx.bridge import BridgeDirection
+
+
+def _ros_to_gz_qos_parameters(bridges, model_name):
+    """Best-effort subscriptions for command bridges.
+
+    Controllers publish the latest thrust as best-effort. The Humble ros_gz
+    bridge subscribes reliable by default, and a reliable reader does not
+    connect to a best-effort publisher. The bridge allows a QoS override, so
+    ROS_TO_GZ commands request best-effort without rebuilding ros_gz.
+    """
+    parameters = {}
+    for bridge in bridges:
+        if bridge.direction != BridgeDirection.ROS_TO_GZ:
+            continue
+        topic = bridge.ros_topic
+        if not topic.startswith('/'):
+            topic = f'/{model_name}/{topic}'
+        prefix = f'qos_overrides.{topic}.subscription'
+        parameters[f'{prefix}.reliability'] = 'best_effort'
+        parameters[f'{prefix}.durability'] = 'volatile'
+        parameters[f'{prefix}.history'] = 'keep_last'
+        parameters[f'{prefix}.depth'] = 1
+    return parameters
 
 
 def simulation(world_name, headless=False, paused=False, extra_gz_args=''):
@@ -117,6 +141,7 @@ def spawn(sim_mode, world_name, models, robot=None):
                 output='screen',
                 arguments=[bridge.argument() for bridge in bridges],
                 remappings=[bridge.remapping() for bridge in bridges],
+                parameters=[_ros_to_gz_qos_parameters(bridges, model.model_name)],
             ))
             nodes.append(Node(
                 package='vrx_ros',
