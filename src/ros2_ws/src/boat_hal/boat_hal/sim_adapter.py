@@ -38,6 +38,15 @@ _BEST_EFFORT = QoSProfile(
     history=QoSHistoryPolicy.KEEP_LAST,
     depth=1,
 )
+# ros_gz_bridge publishes the lidar cloud reliable. A best-effort subscription
+# was leaving /rslidar_points silent while Gazebo still produced scans, so the
+# Nav2 costmap froze and a moved obstacle never triggered a replan.
+_LIDAR = QoSProfile(
+    reliability=QoSReliabilityPolicy.RELIABLE,
+    durability=QoSDurabilityPolicy.VOLATILE,
+    history=QoSHistoryPolicy.KEEP_LAST,
+    depth=5,
+)
 _TF = QoSProfile(
     reliability=QoSReliabilityPolicy.RELIABLE,
     durability=QoSDurabilityPolicy.VOLATILE,
@@ -86,16 +95,18 @@ class SimAdapter(Node):
         self._static_broadcaster = StaticTransformBroadcaster(self)
         tf_in = str(backend.get("tf") or (f"/{model}/tf" if model else "/tf"))
         tf_static_in = str(backend.get("tf_static") or (f"/{model}/tf_static" if model else "/tf_static"))
-        # Gazebo pose TF is a high-rate reliable stream. Publishing it must not
-        # share a thread with the lidar callback, or /rslidar_points stops.
+        # Gazebo pose TF is a high-rate reliable stream, and the lidar cloud is
+        # large. Each has its own group so one cannot stall the other; a stalled
+        # cloud stops /scan and the costmap keeps the old obstacle.
         sensor_group = MutuallyExclusiveCallbackGroup()
+        lidar_group = MutuallyExclusiveCallbackGroup()
         tf_group = MutuallyExclusiveCallbackGroup()
 
         topics = hal.topics
         self.create_subscription(NavSatFix, backend["gps"], self._on_gps, _BEST_EFFORT, callback_group=sensor_group)
         self.create_subscription(Imu, backend["imu"], self._on_imu, _BEST_EFFORT, callback_group=sensor_group)
         self.create_subscription(Odometry, backend["odometry"], self._on_odom, _BEST_EFFORT, callback_group=sensor_group)
-        self.create_subscription(PointCloud2, backend["lidar_points"], self._on_cloud, _BEST_EFFORT, callback_group=sensor_group)
+        self.create_subscription(PointCloud2, backend["lidar_points"], self._on_cloud, _LIDAR, callback_group=lidar_group)
         self.create_subscription(Float32, topics.left_thrust, self._on_left, _BEST_EFFORT, callback_group=sensor_group)
         self.create_subscription(Float32, topics.right_thrust, self._on_right, _BEST_EFFORT, callback_group=sensor_group)
         self.create_subscription(TFMessage, tf_in, self._on_tf, _TF, callback_group=tf_group)
@@ -104,7 +115,7 @@ class SimAdapter(Node):
         self._gps_pub = self.create_publisher(NavSatFix, topics.gps, _BEST_EFFORT)
         self._imu_pub = self.create_publisher(Imu, topics.imu, _BEST_EFFORT)
         self._odom_pub = self.create_publisher(Odometry, topics.ground_truth_odometry, _BEST_EFFORT)
-        self._cloud_pub = self.create_publisher(PointCloud2, topics.lidar_points, _BEST_EFFORT)
+        self._cloud_pub = self.create_publisher(PointCloud2, topics.lidar_points, _LIDAR)
         self._left_pub = self.create_publisher(Float64, backend["left_thrust"], _BEST_EFFORT)
         self._right_pub = self.create_publisher(Float64, backend["right_thrust"], _BEST_EFFORT)
 
@@ -188,7 +199,7 @@ def main() -> None:
     config_path = args.config or default_config_path("simulation")
     rclpy.init()
     node = SimAdapter(config_path)
-    executor = MultiThreadedExecutor(num_threads=2)
+    executor = MultiThreadedExecutor(num_threads=3)
     executor.add_node(node)
     try:
         executor.spin()

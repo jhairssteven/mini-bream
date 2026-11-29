@@ -5,7 +5,19 @@ goal_path_planner:
     planner_id: GridBased
     goal_topic: /goal_pose
     plan_topic: /plan
+    # How often to *check* the held plan via is_path_valid. A new /plan is
+    # published only for a new goal, or after the footprint along the remaining
+    # path is in collision for invalid_cycles_before_replan checks.
     replan_hz: 1.0
+    hold_valid_path: true
+    # Footprint check on the live costmap (planner_server). Two hits in a row
+    # so one noisy return does not throw away the turn the boat is in.
+    invalid_cycles_before_replan: 2
+    is_path_valid_service: /is_path_valid
+    # Rolling window is 20 m, so only the next 8 m is still on the map.
+    validity_horizon_m: 8.0
+    global_frame: map
+    robot_base_frame: base_link
 
 pointcloud_to_laserscan:
   ros__parameters:
@@ -34,10 +46,15 @@ planner_server:
       max_on_approach_iterations: 1000
       max_planning_time: 5.0
       motion_model_for_search: "DUBIN"
-      minimum_turning_radius: 0.3
+      # Match the follower Dubins radius (ilos/gs turning_radius_m 5.71).
+      # 0.3 m at ~0.5 m/s asks for ~1.7 rad/s of yaw. The boat does not yaw
+      # that fast once it is moving, so each replan hooked the opposite way.
+      minimum_turning_radius: 5.7
       angle_quantization_bins: 72
       analytic_expansion_ratio: 3.5
-      analytic_expansion_max_length: 6.0
+      # A 90° arc at R=5.7 m is ~9 m; 6 m rejected those shots. Stay under
+      # lookup_table_size (20 m).
+      analytic_expansion_max_length: 18.0
       reverse_penalty: 2.0
       change_penalty: 0.0
       non_straight_penalty: 1.2
@@ -88,7 +105,7 @@ global_costmap:
         plugin: "nav2_costmap_2d::InflationLayer"
         # Circumscribed hull radius ≈ 0.76 m (√(0.6²+0.465²)); inflate ≥ that so
         # soft costs cover the full footprint. +~0.25 m (~1 cell) GPS/control margin.
-        inflation_radius: 1.0
+        inflation_radius: 3.0
         cost_scaling_factor: 5.0
       always_send_full_costmap: true
 

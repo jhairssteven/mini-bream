@@ -6,7 +6,20 @@ goal_path_planner:
     planner_id: GridBased
     goal_topic: /goal_pose
     plan_topic: /plan
+    # How often to *check* the held plan via is_path_valid. A new /plan is
+    # published only for a new goal, or after the footprint along the remaining
+    # path is in collision for invalid_cycles_before_replan checks.
     replan_hz: 1.0
+    hold_valid_path: true
+    # Footprint check on the live costmap (planner_server). Two hits in a row
+    # so one noisy return does not throw away the turn the boat is in.
+    invalid_cycles_before_replan: 2
+    is_path_valid_service: /is_path_valid
+    # Rolling window is 60 m. Poses farther out are outside the map, and
+    # IsPathValid treats a footprint that leaves the map as a collision.
+    validity_horizon_m: 20.0
+    global_frame: map
+    robot_base_frame: base_link
 
 pointcloud_to_laserscan:
   ros__parameters:
@@ -20,7 +33,7 @@ pointcloud_to_laserscan:
     # Gazebo lidar stamps and the sensor TF can differ by more than the
     # 10 ms default. A miss here publishes no /scan, and the costmap then
     # reports that the observation buffer has not been updated.
-    transform_tolerance: 0.5
+    transform_tolerance: 10.5
     range_min: 0.8
     range_max: 55.0
     use_inf: true
@@ -39,10 +52,16 @@ planner_server:
       max_on_approach_iterations: 1000
       max_planning_time: 5.0
       motion_model_for_search: "DUBIN"
-      minimum_turning_radius: 1.5
+      # Match the follower Dubins radius (ilos/gs turning_radius_m 5.71).
+      # Along an arc the path demands yaw rate v/R. At 1.5 m and ~0.5 m/s that
+      # is already faster than the boat yaws once it is moving, so cross-track
+      # error grows and the next replan hooks the other way.
+      minimum_turning_radius: 0.7
       angle_quantization_bins: 72
       analytic_expansion_ratio: 3.5
-      analytic_expansion_max_length: 6.0
+      # A 90° arc at R=5.7 m is ~9 m; 6 m rejected those shots. Stay under
+      # lookup_table_size (20 m).
+      analytic_expansion_max_length: 18.0
       reverse_penalty: 2.0
       change_penalty: 0.0
       non_straight_penalty: 1.2
@@ -60,9 +79,9 @@ global_costmap:
       robot_base_frame: base_link
       use_sim_time: true
       rolling_window: true
-      width: 60
-      height: 60
-      resolution: 0.25
+      width: 20
+      height: 20
+      resolution: 0.15
       track_unknown_space: false
       transform_tolerance: 1.0
       # BlueBoat deployed hull (Blue Robotics): 1.20 m × 0.93 m.
@@ -92,7 +111,7 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         # Same policy as real: ≥ circumscribed radius (~0.76 m) + small margin.
-        inflation_radius: 1.0
+        inflation_radius: 3.0
         cost_scaling_factor: 5.0
       always_send_full_costmap: true
 

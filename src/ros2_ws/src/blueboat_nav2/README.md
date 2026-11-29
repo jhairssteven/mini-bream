@@ -7,7 +7,6 @@ Low-level control is **not** handled by Nav2. The ILOS, H0, or GS-MPC follower i
 ## Stack
 
 ```
-```
 /rslidar_points
   → pointcloud_to_laserscan → /scan_raw
   → scan_stamp_sync → /scan   # align scan time with odom/TF (field LiDAR stamp lag)
@@ -36,7 +35,45 @@ ros2 launch mission_planner molo_autonomy.launch.py platform:=blueboat_sim contr
 
 ## Goals
 
-In RViz, use **2D Goal Pose** (publishes `/goal_pose`). The planner replans at 1 Hz while a goal is active.
+In RViz, use **2D Goal Pose** (publishes `/goal_pose`). The planner keeps that `/plan` and asks Nav2 `is_path_valid` at 1 Hz. A new plan is published only when the goal changes, or when the boat's footprint along the remaining path is in collision for two checks in a row.
+
+`planner_server` has no parameter for that. It plans only when asked. Nav2's usual place for the decision is a behavior tree in `bt_navigator`. The Humble navigate-to-pose tree replans on a 1 Hz `RateController` with no validity check, which is what made the boat drop a turn and start the opposite one. A tree that keeps the path until it is blocked looks like:
+
+```xml
+<RateController hz="1.0">
+  <Fallback>
+    <IsPathValid path="{path}"/>
+    <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+  </Fallback>
+</RateController>
+```
+
+That tree comes with `bt_navigator` and a Nav2 controller. This stack does not run those; the follower is ILOS, H0, or GS-MPC. `goal_path_planner` is the same check without the navigator.
+
+## `goal_path_planner`
+
+The node does not search the costmap. `planner_server` owns the costmap and Smac. This node only decides **when** to ask for a path, then publishes that path for the follower.
+
+```
+/goal_pose ──► goal_path_planner ──action──► planner_server (Smac)
+                     │                            │
+                     │◄── /is_path_valid ─────────┘
+                     │
+                     └── /plan ──► ILOS / H0 / GS-MPC
+```
+
+It keeps two pieces of state: the latest goal, and the last path it published (`held path`). `/plan` is latched (`transient_local`), and it is published only when that held path is replaced. The follower treats every new `/plan` as a new reference, so republishing a slightly different Dubins curve every second makes it abandon the turn it is in.
+
+A 1 Hz timer does not replan by itself. Each tick:
+
+1. If there is a goal and no held path, call `ComputePathToPose` (`use_start` false, so Smac starts from the live boat pose).
+2. Otherwise take `map` → `base_link` from TF, keep the poses from the closest point out to `validity_horizon_m`, and call `/is_path_valid`. That service checks the hull footprint on the costmap. Poses past the horizon are left out: they fall outside the rolling window, and this Nav2 version reports a footprint off the map as a collision.
+3. A clear answer resets a counter. A blocked answer increments it. After `invalid_cycles_before_replan` blocked answers in a row (2 by default), the node asks Smac again and publishes the new path. One noisy return does not flip the path.
+4. If TF or `/is_path_valid` is down, the held path stays. A failed plan does not clear it either.
+
+A new `/goal_pose` always plans immediately, even if the previous path was clear. While a plan request is in flight, a newer goal is queued and planned when the current request finishes; the stale result is dropped.
+
+`/tf` arrives at a few hundred hertz. Goal, timer, action, and service callbacks sit on their own callback group, with a two-thread executor, so that stream does not delay a plan result.
 
 ## Parameters
 
@@ -45,8 +82,10 @@ In RViz, use **2D Goal Pose** (publishes `/goal_pose`). The planner replans at 1
 
 Footprint is the Blue Robotics deployed hull (1.20 m × 0.93 m). `inflation_radius` is
 ≥ the circumscribed radius (~0.76 m) so soft costs cover the full footprint during Smac
-search; hard collisions still use the polygon. Adjust `minimum_turning_radius` for your
-operating speed.
+search; hard collisions still use the polygon. `minimum_turning_radius` is 5.7 m, the
+same Dubins radius the ILOS/GS follower uses. A tighter arc demands yaw rate `v/R`,
+which this boat does not produce once speed is above about 0.4 m/s; the resulting
+cross-track error used to make the next plan hook the opposite direction.
 
 ### `/scan observation buffer` warnings (real boat)
 
