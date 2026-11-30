@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Boat joystick</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10161c;
+      --card: #1b242d;
+      --text: #e8eef4;
+      --muted: #9aabba;
+      --ok: #1f8a70;
+      --hot: #d7263d;
+      --stick: #d7e2ec;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 16px 24px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    h1 { font-size: 1.15rem; font-weight: 650; margin: 0; }
+    p { margin: 4px 0 0; }
+    header, footer { width: min(96vw, 520px); text-align: center; }
+    #status { color: var(--muted); min-height: 1.2em; }
+    body.armed { background: #2a1216; }
+    body.armed #status { color: #ffb4be; }
+    label {
+      width: min(96vw, 520px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    input[type="range"] { width: 100%; height: 36px; touch-action: pan-x; }
+    button {
+      width: min(96vw, 520px);
+      min-height: 76px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--ok);
+      color: white;
+      font-size: 1.5rem;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    button[data-armed="true"] { background: var(--hot); }
+    button:disabled { opacity: 0.55; }
+    #sticks {
+      width: min(96vw, 520px);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .stick-col { flex: 1; text-align: center; }
+    .stick-col p { margin: 0 0 8px; color: var(--muted); }
+    .pad {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) center / 2px 70% no-repeat,
+        var(--card);
+      border: 3px solid #31404d;
+      position: relative;
+      touch-action: none;
+      opacity: 0.45;
+    }
+    body.armed .pad { opacity: 1; border-color: #8e2433; }
+    .knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: var(--stick);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    #readout {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Boat joystick</h1>
+    <p id="status">Connecting…</p>
+  </header>
+  <label>
+    Max thrust <span id="scale-label">50%</span>
+    <input id="scale" type="range" min="0" max="100" value="50">
+  </label>
+  <button id="arm" type="button" data-armed="false" disabled>Arm</button>
+  <div id="sticks">
+    <div class="stick-col">
+      <p>Left motor</p>
+      <div class="pad" id="pad-left"><div class="knob" id="knob-left"></div></div>
+    </div>
+    <div class="stick-col">
+      <p>Right motor</p>
+      <div class="pad" id="pad-right"><div class="knob" id="knob-right"></div></div>
+    </div>
+  </div>
+  <footer>
+    <p id="readout">L 0.00 &nbsp; R 0.00</p>
+    <p id="hint">Each stick drives its own motor. Up is positive thrust, down is negative. Release a stick to zero that motor. Disarm hands the motors back.</p>
+  </footer>
+  <script>
+    const statusEl = document.getElementById("status");
+    const armBtn = document.getElementById("arm");
+    const scale = document.getElementById("scale");
+    const scaleLabel = document.getElementById("scale-label");
+    const readout = document.getElementById("readout");
+    const RELEASE_MS = 500;
+
+    let ws = null;
+    let armed = false;
+    let leftStick = 0;
+    let rightStick = 0;
+    let lastTick = 0;
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function render() {
+      document.body.classList.toggle("armed", armed);
+      armBtn.dataset.armed = armed ? "true" : "false";
+      armBtn.textContent = armed ? "Disarm" : "Arm";
+      scaleLabel.textContent = scale.value + "%";
+      if (!armed) {
+        leftStick = 0;
+        rightStick = 0;
+        document.querySelectorAll(".knob").forEach((knob) => {
+          knob.style.transform = "translate(-50%, -50%)";
+        });
+      }
+    }
+
+    function forceDisarm() {
+      armed = false;
+      render();
+    }
+
+    scale.addEventListener("input", render);
+
+    armBtn.addEventListener("click", () => {
+      armed = !armed;
+      render();
+    });
+
+    function bindStick(padId, knobId, setValue) {
+      const pad = document.getElementById(padId);
+      const knob = document.getElementById(knobId);
+      let pointerId = null;
+
+      function move(clientY) {
+        const rect = pad.getBoundingClientRect();
+        const limit = rect.height / 2 - knob.offsetHeight / 2 - 6;
+        let dy = clientY - (rect.top + rect.height / 2);
+        dy = Math.max(-limit, Math.min(limit, dy));
+        knob.style.transform = "translate(-50%, calc(-50% + " + dy + "px))";
+        setValue(-dy / limit);
+      }
+
+      pad.addEventListener("pointerdown", (event) => {
+        if (!armed) {
+          return;
+        }
+        pointerId = event.pointerId;
+        pad.setPointerCapture(event.pointerId);
+        move(event.clientY);
+      });
+      pad.addEventListener("pointermove", (event) => {
+        if (event.pointerId !== pointerId) {
+          return;
+        }
+        move(event.clientY);
+      });
+      function release(event) {
+        if (event.pointerId !== pointerId) {
+          return;
+        }
+        pointerId = null;
+        setValue(0);
+        knob.style.transform = "translate(-50%, -50%)";
+      }
+      pad.addEventListener("pointerup", release);
+      pad.addEventListener("pointercancel", release);
+    }
+
+    bindStick("pad-left", "knob-left", (value) => { leftStick = value; });
+    bindStick("pad-right", "knob-right", (value) => { rightStick = value; });
+
+    function send() {
+      const now = Date.now();
+      if (lastTick && now - lastTick > RELEASE_MS) {
+        forceDisarm();
+        setStatus("Link stalled — joystick released");
+      }
+      lastTick = now;
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        return;
+      }
+      ws.send(JSON.stringify({
+        armed: armed,
+        left: armed ? leftStick : 0,
+        right: armed ? rightStick : 0,
+        scale: Number(scale.value) / 100,
+      }));
+    }
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(proto + "://" + location.host + "/ws");
+      ws.onopen = () => {
+        armBtn.disabled = false;
+        lastTick = Date.now();
+        setStatus(armed ? "Armed — overriding autonomy" : "Disarmed — autonomy has the motors");
+      };
+      ws.onmessage = (event) => {
+        let msg;
+        try {
+          msg = JSON.parse(event.data);
+        } catch (err) {
+          return;
+        }
+        const left = Number(msg.left) || 0;
+        const right = Number(msg.right) || 0;
+        readout.textContent = "L " + left.toFixed(2) + "   R " + right.toFixed(2);
+        if (msg.busy) {
+          forceDisarm();
+          setStatus("Another device is armed");
+          return;
+        }
+        if (armed && !msg.owner) {
+          forceDisarm();
+          setStatus("Disarmed — autonomy has the motors");
+          return;
+        }
+        setStatus(msg.armed && msg.owner
+          ? "Armed — overriding autonomy"
+          : "Disarmed — autonomy has the motors");
+      };
+      ws.onclose = () => {
+        armBtn.disabled = true;
+        forceDisarm();
+        setStatus("Link lost — joystick released");
+        setTimeout(connect, 1000);
+      };
+    }
+
+    render();
+    connect();
+    setInterval(send, 50);
+  </script>
+</body>
+</html>

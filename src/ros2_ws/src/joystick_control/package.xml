@@ -3,12 +3,11 @@
 <package format="3">
   <name>joystick_control</name>
   <version>0.0.1</version>
-  <description>Map joystick commands to control a differential drive vehicle. Originally taken from https://github.com/lijianwen1997/RefleXAI_WAMV</description>
+  <description>Virtual joystick teleop served over WiFi to a browser.</description>
   <maintainer email="71862429+jhairssteven@users.noreply.github.com">Steven Gallego</maintainer>
   <license>TODO: License declaration</license>
 
   <depend>rclpy</depend>
-  <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
 
   <test_depend>ament_copyright</test_depend>

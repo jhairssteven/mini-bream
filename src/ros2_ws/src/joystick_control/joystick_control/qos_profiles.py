@@ -1,24 +1,10 @@
-from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
+"""QoS profiles for joystick command topics."""
 
-# Define a reliable and transient local QoS profile, for system state info
-reliable_transient_local_qos = QoSProfile(
-    reliability=QoSReliabilityPolicy.RELIABLE,
-    durability=QoSDurabilityPolicy.TRANSIENT_LOCAL,
-    depth=10
-)
+from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
 
-# Define a best-effort and volatile QoS profile, for non-critical sensor data
+# Latest command wins. A lost sample is replaced by the next publish.
 best_effort_volatile_qos = QoSProfile(
     reliability=QoSReliabilityPolicy.BEST_EFFORT,
     durability=QoSDurabilityPolicy.VOLATILE,
-    depth=1
+    depth=1,
 )
-
-# Define a reliable and volatile QoS profile with a small depth, for critical command data
-reliable_volatile_qos = QoSProfile(
-    reliability=QoSReliabilityPolicy.RELIABLE,
-    durability=QoSDurabilityPolicy.VOLATILE,
-    depth=5
-)
-
-qos = best_effort_volatile_qos

@@ -11,18 +11,19 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/launch', glob('launch/*'))
+        ('share/' + package_name + '/launch', glob('launch/*.py'))
     ],
     install_requires=['setuptools'],
-    zip_safe=True,
     maintainer='Steven Gallego',
     maintainer_email='71862429+jhairssteven@users.noreply.github.com',
-    description='TODO: Package description',
+    description='Virtual joystick teleop served over WiFi to a browser.',
     license='TODO: License declaration',
     tests_require=['pytest'],
+    package_data={'joystick_control': ['web/index.html']},
+    zip_safe=False,
     entry_points={
         'console_scripts': [
-            'joy_controller_node = joystick_control.joystick_controller:main',
+            'virtual_joystick = joystick_control.virtual_joystick:main',
         ],
     },
 )

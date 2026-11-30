@@ -21,8 +21,9 @@
 #   --detach-frontseat   Pi only: run frontseat in background
 #   -h, --help           Show help
 #
-# Environment (optional):
+# Environment (optional, src/docker/.env):
 #   ROS_DOMAIN_ID=0      Must match on all hosts (default 0)
+#   VIRTUAL_JOYSTICK=1   Pi: browser joystick in its own tmux session (default off)
 #   LIDAR_IFACE=eth0     Jetson LiDAR NIC (default eth0)
 #   GROUND_IFACE=wlp5s0
 #   RADIO_SERIAL_PORT=...  required for radio teleop (SiK FTDI or RFD900+ CP2102 by-id)
@@ -90,7 +91,7 @@ SIM_VIZ=0
 HEADING_COMPARE_RVIZ=0
 
 usage() {
-  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
   exit "${1:-0}"
 }
 
@@ -198,14 +199,38 @@ verify_ros_topics() {
   fi
 }
 
+# Compose reads src/docker/.env on its own. Copy VIRTUAL_JOYSTICK into this
+# process when the shell has not set it, so the log matches the container.
+load_virtual_joystick_flag() {
+  if [[ -n "${VIRTUAL_JOYSTICK+x}" || ! -f .env ]]; then
+    return 0
+  fi
+  local line value
+  line="$(grep -E '^[[:space:]]*VIRTUAL_JOYSTICK=' .env | tail -1 || true)"
+  [[ -n "${line}" ]] || return 0
+  value="${line#*=}"
+  value="${value%%#*}"
+  value="$(tr -d '[:space:]"'"'" <<<"${value}")"
+  if [[ -n "${value}" ]]; then
+    export VIRTUAL_JOYSTICK="${value}"
+  fi
+}
+
 start_pi() {
   need_docker
   require_sane_host_clock
+  load_virtual_joystick_flag
   log "Starting Pi stack (ROS_DOMAIN_ID=${ROS_DOMAIN_ID})..."
 
   if [[ "${DRY_RUN}" -eq 1 ]]; then
     export PWM_BACKEND_OVERRIDE=dry_run
     log "PWM dry_run enabled (no motor output)"
+  fi
+
+  if [[ "${VIRTUAL_JOYSTICK:-0}" == "1" ]]; then
+    log "Virtual joystick enabled (tmux session virtual_joystick in frontseat)"
+  else
+    log "Virtual joystick disabled (set VIRTUAL_JOYSTICK=1 in src/docker/.env to enable)"
   fi
 
   log "Bringing up pwm_daemon + radio_rx (detached)..."
