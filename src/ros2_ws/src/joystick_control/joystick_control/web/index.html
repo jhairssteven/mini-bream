@@ -98,6 +98,13 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
     }
+    #thrust-note {
+      width: min(96vw, 520px);
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -106,8 +113,8 @@
     <p id="status">Connecting…</p>
   </header>
   <label>
-    Max thrust <span id="scale-label">50%</span>
-    <input id="scale" type="range" min="0" max="100" value="50">
+    Max thrust <span id="scale-label">100%</span>
+    <input id="scale" type="range" min="0" max="100" value="100">
   </label>
   <button id="arm" type="button" data-armed="false" disabled>Arm</button>
   <div id="sticks">
@@ -122,7 +129,8 @@
   </div>
   <footer>
     <p id="readout">L 0.00 &nbsp; R 0.00</p>
-    <p id="hint">Each stick drives its own motor. Up is positive thrust, down is negative. Release a stick to zero that motor. Disarm hands the motors back.</p>
+    <p id="thrust-note">(ROS command, not PWM thrust)</p>
+    <p id="hint">Release a stick to zero that motor. Disarm hands the motors back.</p>
   </footer>
   <script>
     const statusEl = document.getElementById("status");
