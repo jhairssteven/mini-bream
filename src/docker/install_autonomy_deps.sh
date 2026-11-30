@@ -9,11 +9,12 @@ source "${SCRIPT_DIR}/install_mpc_deps.sh"
 
 install_mpc_python_deps
 
-# scikit-optimize for tune_h0.py / tune_ilos.py; pin NumPy 1.x for tf_transformations + skopt.
-pip3 install --no-cache-dir 'numpy<2' scikit-optimize
+# scikit-optimize for tune_h0.py / tune_ilos.py. Keep the NumPy 1.24 pin from
+# install_mpc_python_deps (apt SciPy 1.8 and tf_transformations).
+pip3 install --no-cache-dir 'numpy>=1.23,<1.25' scikit-optimize
 
 python3 -c '
 import dubins, osqp, scipy, matplotlib, utm, transforms3d, skopt, numpy
-assert numpy.__version__.startswith("1."), numpy.__version__
+assert numpy.__version__.startswith("1.24."), numpy.__version__
 print("autonomy deps ok (numpy", numpy.__version__ + ")")
 '
