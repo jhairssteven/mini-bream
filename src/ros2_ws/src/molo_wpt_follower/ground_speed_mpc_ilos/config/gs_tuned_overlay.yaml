@@ -1,6 +1,6 @@
 path:
   resample_step_m: 0.396
-  cruise_speed_mps: 0.26
+  cruise_speed_mps: 1.26
   closed: true
   smooth_dubins: true
   monotonic_progress: false
@@ -23,19 +23,19 @@ yaw_pd:
   n_max: 37.48886072395484
 speed:
   angle_threshold_fast_rad: 0.16020939093359396
-  angle_threshold_slow_rad: 0.7870868346245155
-  min_speed_scale: 0.49091900071349737
-  u_d_floor_frac_of_cruise: 0.7998021446557715
+  angle_threshold_slow_rad: 0.75
+  min_speed_scale: 0.35
+  u_d_floor_frac_of_cruise: 0.3
 ilos:
   delta_m: 1.2554932321772332
   sigma: 0.18
   e_i_limit: 2.171127177713049
   advance_eps_m: 0.15
 gs_mpc:
-  horizon: 10
-  dt: 0.15
+  horizon: 20
+  dt: 0.5
   period_s: 0.10
-  u_min: 0.15
+  u_min: 0.02
   u_max: 0.516274073134147
   r_max: 0.35
   du_max: 0.05

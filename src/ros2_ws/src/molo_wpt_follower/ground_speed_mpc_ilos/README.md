@@ -48,6 +48,38 @@ gs_base.yaml
 Package-local code: `ground_speed_mpc.py`, `inner_control.py`, `gs_mpc_ilos_follower.py`.  
 Shared: `mpc.build_mission_path`, `path_activation`, `viz`, `algorithms` geometry helpers.
 
+### Turn shape: keep way on, or yaw in place
+
+Heading is ILOS (`ψ_d`). The MPC yaw-rate sequence is not sent to the yaw PD. Surge is what decides whether a sharp heading change is a moving turn or a pivot. The loop commands at least `cruise_speed_mps * u_d_floor_frac_of_cruise`, and the heading slowdown (`min_speed_scale`) cannot go below that floor. `w_u` only pulls the MPC plan toward cruise; it does not set the surge command.
+
+**Keep speed through the turn.** High floor, slowdown only partial, plan not allowed to stop:
+
+```yaml
+speed:
+  angle_threshold_slow_rad: 0.8   # slow down only for a large heading error
+  min_speed_scale: 0.5            # still half speed at that error
+  u_d_floor_frac_of_cruise: 0.8   # command stays near cruise
+gs_mpc:
+  u_min: 0.15
+  r_max: 0.35
+```
+
+Smallest moving-turn radius is about `(cruise * u_d_floor_frac) / r_max`.
+
+**Yaw-only on a sharp turn.** Let surge fall to zero once the heading error is large, and let the plan slow down so the polyline can tighten. Below the allocation threshold (`surge_priority_x_min`, 40 N) the yaw PD can drive the thrusters in opposite directions.
+
+```yaml
+speed:
+  angle_threshold_slow_rad: 0.45  # start the slowdown earlier
+  min_speed_scale: 0.0            # large heading error → U_d = 0
+  u_d_floor_frac_of_cruise: 0.0   # do not raise that command back up
+gs_mpc:
+  u_min: 0.02
+  r_max: 0.55
+```
+
+A sustained crawl setpoint (around `u_min` with the floor still high) made this surge PI chatter forward and back. Drop the floor only for the turn, and put it back near 0.15 if the boat starts oscillating along track.
+
 ## Artifacts per run
 
 Written to `<out>/GS_MPC_ILOS/`:

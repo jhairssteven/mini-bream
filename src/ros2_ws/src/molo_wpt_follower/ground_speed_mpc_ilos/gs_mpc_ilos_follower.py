@@ -187,7 +187,7 @@ class GsMpcIlosFollowerNode(Node):
         )
 
         traj_cfg = config.get("trajectory", {})
-        self.viz = MpcVisualizer(self, self.frame_id, topics)
+        self.viz = MpcVisualizer(self, self.frame_id, topics, config.get("viz"))
         # 0 records every new pose. A positive value thins the RViz trail.
         self._traj_step = float(traj_cfg.get("min_distance_m", 0.0))
         self._odom_seq = 0
@@ -329,7 +329,12 @@ class GsMpcIlosFollowerNode(Node):
             if len(p_loc) < 2:
                 p_loc = [(float(p[0]), float(p[1])) for p in sol.path_xy]
         u_mpc = float(np.clip(sol.u_mpc, self._u_min, self._u_max))
-        states = np.column_stack([sol.path_xy, sol.path_psi])
+        n_u = len(sol.u_seq)
+        speeds = np.array(
+            [float(sol.u_seq[min(k, n_u - 1)]) if n_u else u_mpc for k in range(len(sol.path_psi))],
+            dtype=float,
+        )
+        states = np.column_stack([sol.path_xy, sol.path_psi, speeds])
         with self._plan_lock:
             self._p_loc = p_loc
             self._u_mpc = u_mpc

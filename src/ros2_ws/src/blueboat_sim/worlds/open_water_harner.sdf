@@ -364,14 +364,14 @@
       filename="libUSVWind.so"
       name="vrx::USVWind">
       <wind_obj>
-        <name>wamv</name>
-        <link_name>wamv/base_link</link_name>
-        <coeff_vector>.5 .5 .33</coeff_vector>
+        <name>blueboat</name>
+        <link_name>blueboat/base_link</link_name>
+        <coeff_vector>0.13 0.15 0.033</coeff_vector>
       </wind_obj>
       <!-- Wind -->
       <wind_direction>240</wind_direction>
       <!-- in degrees -->
-      <wind_mean_velocity>0.0</wind_mean_velocity>
+      <wind_mean_velocity>5.0</wind_mean_velocity>
       <var_wind_gain_constants>0</var_wind_gain_constants>
       <var_wind_time_constants>2</var_wind_time_constants>
       <random_seed>10</random_seed>

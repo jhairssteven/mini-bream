@@ -333,6 +333,18 @@ Visualization Manager:
         Reliability Policy: Best Effort
         Value: /molo_mpc/pred_path
       Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: GS Predicted Velocity
+      Namespaces:
+        pred_velocity: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /molo_mpc/pred_velocity
+      Value: true
     - Alpha: 1
       Axes Length: 2
       Axes Radius: 0.20000000298023224

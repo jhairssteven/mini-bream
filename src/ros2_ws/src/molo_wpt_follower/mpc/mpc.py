@@ -173,7 +173,7 @@ class MpcFollowerNode(Node):
         )
 
         traj_cfg = config.get("trajectory", {})
-        self.viz = MpcVisualizer(self, self.frame_id, topics)
+        self.viz = MpcVisualizer(self, self.frame_id, topics, config.get("viz"))
         self._traj_step = float(traj_cfg.get("min_distance_m", 0.25))
 
         self._x = self._y = self._psi = None

@@ -18,6 +18,9 @@ viz:
   recent_poses_topic: /molo_h0/recent_poses
   frame_id: map
   max_recent_poses: 40
+  # Fixed length of each speed arrow. Color runs from blue (slowest
+  # speed on the horizon) to red (fastest).
+  pred_arrow_max_m: 0.2
 
 experiment:
   warmup_s: 20.0

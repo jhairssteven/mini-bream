@@ -6,7 +6,9 @@ waypoints:
     amplitude_m: 5.0
     waves: 2.0
     num_points: 64
-  
+#  trajectory:
+#    type: triangle          # also accepts: sine_path
+#    size_m: 7.0
   #trajectory:
   #  type: line
   #  length_m: 35.0

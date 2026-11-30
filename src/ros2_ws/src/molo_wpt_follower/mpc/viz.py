@@ -5,11 +5,11 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
-from geometry_msgs.msg import PoseStamped, Quaternion
+from geometry_msgs.msg import Point, PoseStamped, Quaternion
 from nav_msgs.msg import Path
 from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
 from std_msgs.msg import Float32, Header
-from visualization_msgs.msg import Marker
+from visualization_msgs.msg import Marker, MarkerArray
 
 from path_reference import PathSample
 
@@ -29,12 +29,18 @@ def _yaw_q(yaw: float) -> Quaternion:
 
 
 class MpcVisualizer:
-    def __init__(self, node, frame_id: str, topics: dict):
+    def __init__(self, node, frame_id: str, topics: dict, viz: dict | None = None):
         self.node = node
         self.frame_id = frame_id
         t = topics
+        style = viz or {}
         self.ref_pub = node.create_publisher(Path, t.get("ref_path", "/molo_mpc/ref_path"), _VIZ_QOS)
         self.pred_pub = node.create_publisher(Path, t.get("pred_path", "/molo_mpc/pred_path"), _VIZ_QOS)
+        self.pred_vel_pub = node.create_publisher(
+            MarkerArray, t.get("pred_velocity", "/molo_mpc/pred_velocity"), _VIZ_QOS
+        )
+        # Fixed arrow length. Speed is shown by color, not length.
+        self._arrow_length_m = float(style.get("pred_arrow_max_m", 0.8))
         self.pose_pub = node.create_publisher(
             PoseStamped, t.get("vehicle_pose", "/molo_mpc/vehicle_pose"), _VIZ_QOS
         )
@@ -66,6 +72,12 @@ class MpcVisualizer:
         self.ref_pub.publish(msg)
 
     def publish_pred(self, states) -> None:
+        """Publish the predicted polyline, and a fixed-length speed arrow at each pose.
+
+        states rows are (x, y, psi) or (x, y, psi, speed_mps). Arrows are drawn
+        only when the speed column is present. The slowest speed on the horizon
+        is blue and the fastest is red.
+        """
         msg = Path()
         msg.header = self._hdr()
         for row in states:
@@ -76,6 +88,50 @@ class MpcVisualizer:
             ps.pose.orientation = _yaw_q(float(row[2]))
             msg.poses.append(ps)
         self.pred_pub.publish(msg)
+        if len(states) and len(states[0]) >= 4:
+            self._publish_pred_velocity(states, msg.header)
+
+    def _publish_pred_velocity(self, states, header: Header) -> None:
+        speeds = [max(0.0, float(row[3])) for row in states]
+        speed_min = min(speeds)
+        speed_max = max(speeds)
+        span = speed_max - speed_min
+        length = max(self._arrow_length_m, 0.05)
+        arr = MarkerArray()
+        clear = Marker()
+        clear.header = header
+        clear.action = Marker.DELETEALL
+        arr.markers.append(clear)
+        for i, row in enumerate(states):
+            if span < 1e-4:
+                t = 0.5
+            else:
+                t = (speeds[i] - speed_min) / span
+            yaw = float(row[2])
+            m = Marker()
+            m.header = header
+            m.ns = "pred_velocity"
+            m.id = i
+            m.type = Marker.ARROW
+            m.action = Marker.ADD
+            m.pose.orientation.w = 1.0
+            start = Point(x=float(row[0]), y=float(row[1]), z=0.15)
+            end = Point(
+                x=start.x + length * math.cos(yaw),
+                y=start.y + length * math.sin(yaw),
+                z=0.15,
+            )
+            m.points = [start, end]
+            m.scale.x = 0.03
+            m.scale.y = 0.07
+            m.scale.z = 0.08
+            # Blue (0, 0, 1) at the slowest speed, red (1, 0, 0) at the fastest.
+            m.color.r = float(t)
+            m.color.g = 0.0
+            m.color.b = 1.0 - float(t)
+            m.color.a = 0.95
+            arr.markers.append(m)
+        self.pred_vel_pub.publish(arr)
 
     def publish_pose(self, x: float, y: float, psi: float) -> None:
         ps = PoseStamped()
