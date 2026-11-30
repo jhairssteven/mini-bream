@@ -13,7 +13,7 @@ goal_path_planner:
     hold_valid_path: true
     # Footprint check on the live costmap (planner_server). Two hits in a row
     # so one noisy return does not throw away the turn the boat is in.
-    invalid_cycles_before_replan: 2
+    invalid_cycles_before_replan: 1
     is_path_valid_service: /is_path_valid
     # Rolling window is 60 m. Poses farther out are outside the map, and
     # IsPathValid treats a footprint that leaves the map as a collision.
@@ -25,7 +25,7 @@ pointcloud_to_laserscan:
   ros__parameters:
     target_frame: base_link
     min_height: 0.35
-    max_height: 2.5
+    max_height: 5.0
     angle_min: -3.14159
     angle_max: 3.14159
     angle_increment: 0.00872665
@@ -79,8 +79,8 @@ global_costmap:
       robot_base_frame: base_link
       use_sim_time: true
       rolling_window: true
-      width: 20
-      height: 20
+      width: 30
+      height: 30
       resolution: 0.15
       track_unknown_space: false
       transform_tolerance: 1.0
@@ -112,7 +112,7 @@ global_costmap:
         plugin: "nav2_costmap_2d::InflationLayer"
         # Same policy as real: ≥ circumscribed radius (~0.76 m) + small margin.
         inflation_radius: 3.0
-        cost_scaling_factor: 5.0
+        cost_scaling_factor: 50.0
       always_send_full_costmap: true
 
 lifecycle_manager_planning:

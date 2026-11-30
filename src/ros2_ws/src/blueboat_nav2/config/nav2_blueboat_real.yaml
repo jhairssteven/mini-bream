@@ -22,8 +22,8 @@ goal_path_planner:
 pointcloud_to_laserscan:
   ros__parameters:
     target_frame: base_link
-    min_height: 0.0
-    max_height: 2.5
+    min_height: 0.3
+    max_height: 5.0
     angle_min: -3.14159
     angle_max: 3.14159
     angle_increment: 0.00872665
@@ -72,8 +72,8 @@ global_costmap:
       robot_base_frame: base_link
       use_sim_time: false
       rolling_window: true
-      width: 20
-      height: 20
+      width: 30
+      height: 30
       resolution: 0.25
       track_unknown_space: false
       transform_tolerance: 2.0
