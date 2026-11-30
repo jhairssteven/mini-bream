@@ -37,6 +37,40 @@
     h1 { font-size: 1.15rem; font-weight: 650; margin: 0; }
     p { margin: 4px 0 0; }
     header, footer { width: min(96vw, 520px); text-align: center; }
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    #menu-toggle {
+      border: 1px solid #6d8294;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 650;
+      padding: 8px 14px;
+      touch-action: manipulation;
+    }
+    #menu-toggle[aria-expanded="true"] {
+      border-color: var(--text);
+      background: #2a3846;
+    }
+    #motor-menu {
+      margin-top: 8px;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+    }
+    #motor-menu[hidden] { display: none; }
+    #motor-menu label {
+      width: auto;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
     #status { color: var(--muted); min-height: 1.2em; }
     body.armed { background: #2a1216; }
     body.armed #status { color: #ffb4be; }
@@ -49,7 +83,7 @@
       font-size: 0.95rem;
     }
     input[type="range"] { width: 100%; height: 36px; touch-action: pan-x; }
-    button {
+    #arm {
       width: min(96vw, 520px);
       min-height: 76px;
       border: 0;
@@ -60,8 +94,8 @@
       font-weight: 700;
       touch-action: manipulation;
     }
-    button[data-armed="true"] { background: var(--hot); }
-    button:disabled { opacity: 0.55; }
+    #arm[data-armed="true"] { background: var(--hot); }
+    #arm:disabled { opacity: 0.55; }
     #sticks {
       width: min(96vw, 520px);
       display: flex;
@@ -109,7 +143,14 @@
 </head>
 <body>
   <header>
-    <h1>Boat joystick</h1>
+    <div class="title-row">
+      <h1>Boat joystick</h1>
+      <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="motor-menu">Motor sense</button>
+    </div>
+    <div id="motor-menu" hidden>
+      <label><input id="invert-left" type="checkbox"> Invert left</label>
+      <label><input id="invert-right" type="checkbox"> Invert right</label>
+    </div>
     <p id="status">Connecting…</p>
   </header>
   <label>
@@ -138,6 +179,10 @@
     const scale = document.getElementById("scale");
     const scaleLabel = document.getElementById("scale-label");
     const readout = document.getElementById("readout");
+    const menuToggle = document.getElementById("menu-toggle");
+    const motorMenu = document.getElementById("motor-menu");
+    const invertLeft = document.getElementById("invert-left");
+    const invertRight = document.getElementById("invert-right");
     const RELEASE_MS = 500;
 
     let ws = null;
@@ -168,6 +213,20 @@
       armed = false;
       render();
     }
+
+    invertLeft.checked = localStorage.getItem("joystick-invert-left") === "1";
+    invertRight.checked = localStorage.getItem("joystick-invert-right") === "1";
+    menuToggle.addEventListener("click", () => {
+      const open = motorMenu.hasAttribute("hidden");
+      motorMenu.toggleAttribute("hidden", !open);
+      menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    invertLeft.addEventListener("change", () => {
+      localStorage.setItem("joystick-invert-left", invertLeft.checked ? "1" : "0");
+    });
+    invertRight.addEventListener("change", () => {
+      localStorage.setItem("joystick-invert-right", invertRight.checked ? "1" : "0");
+    });
 
     scale.addEventListener("input", render);
 
@@ -229,10 +288,12 @@
       if (!ws || ws.readyState !== WebSocket.OPEN) {
         return;
       }
+      const leftSign = invertLeft.checked ? -1 : 1;
+      const rightSign = invertRight.checked ? -1 : 1;
       ws.send(JSON.stringify({
         armed: armed,
-        left: armed ? leftStick : 0,
-        right: armed ? rightStick : 0,
+        left: armed ? leftStick * leftSign : 0,
+        right: armed ? rightStick * rightSign : 0,
         scale: Number(scale.value) / 100,
       }));
     }
