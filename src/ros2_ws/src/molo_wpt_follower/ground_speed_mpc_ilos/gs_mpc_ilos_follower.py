@@ -376,6 +376,7 @@ class GsMpcIlosFollowerNode(Node):
             cruise = float(self.cfg.get("path", {}).get("cruise_speed_mps", 0.3))
             u_hint = max(u_mpc, cruise * self._u_d_floor_frac)
             psi_d, _ = self._ilos.update(self._x, self._y, self._dt, u_hint)
+            lookahead = self._ilos.lookahead_xy(self._x, self._y)
 
         head_err = angdiff(psi_d, self._psi)
         # Heading scale reduces speed in large turns, but keep a real cruise
@@ -427,7 +428,7 @@ class GsMpcIlosFollowerNode(Node):
             self._log_file.flush()
 
         with self._viz_lock:
-            self._viz_snap = (self._x, self._y, self._psi, xte_global)
+            self._viz_snap = (self._x, self._y, self._psi, xte_global, psi_d, lookahead)
 
     def _publish_viz(self) -> None:
         with self._viz_lock:
@@ -439,9 +440,10 @@ class GsMpcIlosFollowerNode(Node):
             dirty = self._viz_ref_dirty
             self._viz_ref_dirty = False
         if snap is not None:
-            x, y, psi, xte = snap
+            x, y, psi, xte, psi_d, lookahead = snap
             self.viz.publish_pose(x, y, psi)
             self.viz.publish_xte(xte)
+            self.viz.publish_ilos(x, y, psi_d, lookahead)
             if self._odom_seq != self._traj_odom_seq:
                 self.viz.publish_traversed(x, y, psi, self._traj_step)
                 self._traj_odom_seq = self._odom_seq

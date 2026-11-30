@@ -7,7 +7,7 @@ Panels:
         - /Global Options1
         - /Nav2 Plan1/Topic1
       Splitter Ratio: 0.6562009453773499
-    Tree Height: 547
+    Tree Height: 667
   - Class: rviz_common/Selection
     Name: Selection
   - Class: rviz_common/Tool Properties
@@ -43,114 +43,23 @@ Visualization Manager:
         Y: 0
         Z: 0
       Plane: XY
-      Plane Cell Count: 20
+      Plane Cell Count: 200
       Reference Frame: map
       Value: true
     - Class: rviz_default_plugins/TF
-      Enabled: true
+      Enabled: false
       Frame Timeout: 15
       Frames:
         All Enabled: false
-        base_link:
-          Value: true
-        base_link/front_camera_sensor:
-          Value: false
-        base_link/imu_blueboat_sensor:
-          Value: false
-        base_link/lidar_blueboat_sensor:
-          Value: false
-        base_link/navsat:
-          Value: false
-        blueboat:
-          Value: false
-        front_camera_link:
-          Value: false
-        front_camera_link_optical:
-          Value: false
-        front_camera_post_arm_link:
-          Value: false
-        front_camera_post_link:
-          Value: false
-        gps_blueboat_link:
-          Value: false
-        imu_blueboat_link:
-          Value: false
-        left_engine_link:
-          Value: false
-        left_propeller_link:
-          Value: false
-        lidar_blueboat_link:
-          Value: false
-        lidar_blueboat_post_arm_link:
-          Value: false
-        lidar_blueboat_post_link:
-          Value: false
-        lidar_obstacle_course:
-          Value: false
-        lidar_obstacle_course_harner:
-          Value: false
-        map:
-          Value: false
-        open_water:
-          Value: false
-        open_water_harner:
-          Value: false
-        right_engine_link:
-          Value: false
-        right_propeller_link:
-          Value: false
-        world:
-          Value: false
       Marker Scale: 3
       Name: TF
       Show Arrows: true
       Show Axes: true
       Show Names: true
       Tree:
-        map:
-          base_link:
-            base_link/front_camera_sensor:
-              {}
-            base_link/imu_blueboat_sensor:
-              {}
-            base_link/lidar_blueboat_sensor:
-              {}
-            base_link/navsat:
-              {}
-            blueboat:
-              left_engine_link:
-                {}
-              left_propeller_link:
-                {}
-              right_engine_link:
-                {}
-              right_propeller_link:
-                {}
-            front_camera_post_link:
-              front_camera_post_arm_link:
-                front_camera_link:
-                  front_camera_link_optical:
-                    {}
-            gps_blueboat_link:
-              {}
-            imu_blueboat_link:
-              {}
-            lidar_blueboat_post_link:
-              lidar_blueboat_post_arm_link:
-                lidar_blueboat_link:
-                  {}
-          lidar_obstacle_course:
-            {}
-          lidar_obstacle_course_harner:
-            {}
-          open_water:
-            {}
-          open_water_harner:
-            {}
-          world:
-            {}
+        {}
       Update Interval: 0
-      Value: true
+      Value: false
     - Alpha: 0.8500000238418579
       Autocompute Intensity Bounds: true
       Autocompute Value Bounds:
@@ -223,7 +132,7 @@ Visualization Manager:
       Class: rviz_default_plugins/Map
       Color Scheme: map
       Draw Behind: true
-      Enabled: true
+      Enabled: false
       Name: Local Costmap
       Topic:
         Depth: 5
@@ -239,12 +148,12 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: ""
       Use Timestamp: false
-      Value: true
+      Value: false
     - Alpha: 1
       Buffer Length: 1
       Class: rviz_default_plugins/Path
       Color: 0; 220; 255
-      Enabled: true
+      Enabled: false
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
@@ -267,7 +176,7 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /plan
-      Value: true
+      Value: false
     - Alpha: 1
       Buffer Length: 1
       Class: rviz_default_plugins/Path
@@ -352,46 +261,69 @@ Visualization Manager:
         Reliability Policy: Best Effort
         Value: /molo_mpc/traversed_path
       Value: true
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz_default_plugins/Path
-      Color: 0; 120; 255
+    - Class: rviz_common/Group
+      Displays:
+        - Class: rviz_default_plugins/MarkerArray
+          Enabled: true
+          Name: MPC Predicted Velocity
+          Namespaces:
+            pred_velocity: true
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo_mpc/pred_velocity
+          Value: true
+        - Alpha: 1
+          Buffer Length: 1
+          Class: rviz_default_plugins/Path
+          Color: 0; 120; 255
+          Enabled: true
+          Head Diameter: 0.30000001192092896
+          Head Length: 0.20000000298023224
+          Length: 0.30000001192092896
+          Line Style: Lines
+          Line Width: 0.05000000074505806
+          Name: MPC Predicted Path
+          Offset:
+            X: 0
+            Y: 0
+            Z: 0
+          Pose Color: 255; 85; 255
+          Pose Style: None
+          Radius: 0.029999999329447746
+          Shaft Diameter: 0.10000000149011612
+          Shaft Length: 0.10000000149011612
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            Filter size: 10
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo_mpc/pred_path
+          Value: true
       Enabled: true
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.05000000074505806
-      Name: MPC Predicted Path
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo_mpc/pred_path
-      Value: true
-    - Class: rviz_default_plugins/MarkerArray
+      Name: MPC
+    - Class: rviz_common/Group
+      Displays:
+        - Class: rviz_default_plugins/MarkerArray
+          Enabled: true
+          Name: ILOS Target Heading
+          Namespaces:
+            ilos_heading: true
+            ilos_heading_label: false
+            ilos_lookahead: true
+            ilos_lookahead_label: false
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo_mpc/ilos_heading
+          Value: true
       Enabled: true
-      Name: MPC Predicted Velocity
-      Namespaces:
-        pred_velocity: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo_mpc/pred_velocity
-      Value: true
+      Name: ILOS
     - Class: rviz_default_plugins/MarkerArray
       Enabled: true
       Name: Plan Debug Markers
@@ -518,7 +450,7 @@ Visualization Manager:
       Name: heading
   Enabled: true
   Global Options:
-    Background Color: 30; 30; 30
+    Background Color: 80; 80; 80
     Fixed Frame: map
     Frame Rate: 30
   Name: root
@@ -552,16 +484,16 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 16.45269203186035
+      Distance: 12.739334106445312
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 4.957630634307861
-        Y: -2.6908836364746094
-        Z: 0.12575668096542358
+        X: 0.4586312174797058
+        Y: 1.1379473209381104
+        Z: -1.2559746503829956
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
@@ -570,15 +502,15 @@ Visualization Manager:
       Pitch: 1.5697963237762451
       Target Frame: base_link
       Value: Orbit (rviz_default_plugins)
-      Yaw: 4.648580551147461
+      Yaw: 0.620401918888092
     Saved: ~
 Window Geometry:
   Displays:
     collapsed: false
-  Height: 838
+  Height: 958
   Hide Left Dock: false
   Hide Right Dock: true
-  QMainWindow State: 000000ff00000000fd000000040000000000000197000002acfc0200000009fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003b000002ac000000c700fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000e005a0045004400200052004700420000000000ffffffff0000000000000000000000010000010f00000298fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073000000003b00000298000000a000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004380000003efc0100000002fb0000000800540069006d00650100000000000004380000025300fffffffb0000000800540069006d006501000000000000045000000000000000000000029b000002ac00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  QMainWindow State: 000000ff00000000fd00000004000000000000019700000324fc0200000009fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003b00000324000000c700fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000e005a0045004400200052004700420000000000ffffffff0000000000000000000000010000010f00000298fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073000000003b00000298000000a000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004380000003efc0100000002fb0000000800540069006d00650100000000000004380000025300fffffffb0000000800540069006d006501000000000000045000000000000000000000029b0000032400000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
   Selection:
     collapsed: false
   Time:
@@ -588,5 +520,5 @@ Window Geometry:
   Views:
     collapsed: true
   Width: 1080
-  X: 969
-  Y: 251
+  X: 2560
+  Y: 527

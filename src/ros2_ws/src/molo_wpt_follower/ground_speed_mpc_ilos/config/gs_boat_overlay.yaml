@@ -21,6 +21,8 @@ viz:
   # Fixed length of each speed arrow. Color runs from blue (slowest
   # speed on the horizon) to red (fastest).
   pred_arrow_max_m: 0.2
+  # Fixed length of the ILOS target-heading arrow.
+  ilos_arrow_m: 2.5
 
 experiment:
   warmup_s: 20.0

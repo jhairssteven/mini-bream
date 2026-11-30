@@ -110,6 +110,7 @@ topics:
   ref_path: /molo_mpc/ref_path
   pred_path: /molo_mpc/pred_path
   pred_velocity: /molo_mpc/pred_velocity
+  ilos_heading: /molo_mpc/ilos_heading
   traversed_path: /molo_mpc/traversed_path
   vehicle_pose: /molo_mpc/vehicle_pose
   cross_track_error: /molo_mpc/cross_track_error

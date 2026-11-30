@@ -89,6 +89,43 @@ class LocalILOS:
         self.psi_d = _norm(self.alpha - math.atan2(self.ye + sigma * self.e_i, delta))
         return self.psi_d, float(u_mpc)
 
+    def lookahead_xy(self, x: float, y: float) -> Tuple[float, float] | None:
+        """Point one lookahead ahead of the boat's projection on the local path."""
+        path = getattr(self, "_path", [])
+        if len(path) < 2:
+            return None
+        idx = min(max(self.seg_idx, 0), len(path) - 2)
+        ax, ay = path[idx]
+        bx, by = path[idx + 1]
+        dx, dy = bx - ax, by - ay
+        seg = math.hypot(dx, dy)
+        if seg < 1e-9:
+            progress = 0.0
+        else:
+            progress = ((x - ax) * dx + (y - ay) * dy) / seg
+            progress = min(max(progress, 0.0), seg)
+        remaining = max(self.cfg.delta_m, 1e-3)
+        along = seg - progress
+        if remaining <= along and seg >= 1e-9:
+            t = (progress + remaining) / seg
+            return ax + dx * t, ay + dy * t
+        remaining -= along
+        i = idx + 1
+        while i < len(path) - 1:
+            ax, ay = path[i]
+            bx, by = path[i + 1]
+            dx, dy = bx - ax, by - ay
+            seg = math.hypot(dx, dy)
+            if seg < 1e-9:
+                i += 1
+                continue
+            if remaining <= seg:
+                t = remaining / seg
+                return ax + dx * t, ay + dy * t
+            remaining -= seg
+            i += 1
+        return path[-1]
+
 
 @dataclass
 class SurgePI:

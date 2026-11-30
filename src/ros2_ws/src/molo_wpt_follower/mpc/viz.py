@@ -21,6 +21,37 @@ _VIZ_QOS = QoSProfile(
 )
 
 
+def _view_text(
+    header: Header,
+    ns: str,
+    marker_id: int,
+    text: str,
+    x: float,
+    y: float,
+    z: float,
+    r: float,
+    g: float,
+    b: float,
+) -> Marker:
+    m = Marker()
+    m.header = header
+    m.ns = ns
+    m.id = marker_id
+    m.type = Marker.TEXT_VIEW_FACING
+    m.action = Marker.ADD
+    m.pose.position.x = float(x)
+    m.pose.position.y = float(y)
+    m.pose.position.z = float(z)
+    m.pose.orientation.w = 1.0
+    m.scale.z = 0.28
+    m.color.r = r
+    m.color.g = g
+    m.color.b = b
+    m.color.a = 1.0
+    m.text = text
+    return m
+
+
 def _yaw_q(yaw: float) -> Quaternion:
     q = Quaternion()
     q.z = math.sin(yaw * 0.5)
@@ -39,8 +70,13 @@ class MpcVisualizer:
         self.pred_vel_pub = node.create_publisher(
             MarkerArray, t.get("pred_velocity", "/molo_mpc/pred_velocity"), _VIZ_QOS
         )
+        self.ilos_pub = node.create_publisher(
+            MarkerArray, t.get("ilos_heading", "/molo_mpc/ilos_heading"), _VIZ_QOS
+        )
         # Fixed arrow length. Speed is shown by color, not length.
         self._arrow_length_m = float(style.get("pred_arrow_max_m", 0.8))
+        # Fixed length of the ILOS target-heading arrow.
+        self._ilos_arrow_m = float(style.get("ilos_arrow_m", 2.5))
         self.pose_pub = node.create_publisher(
             PoseStamped, t.get("vehicle_pose", "/molo_mpc/vehicle_pose"), _VIZ_QOS
         )
@@ -132,6 +168,124 @@ class MpcVisualizer:
             m.color.a = 0.95
             arr.markers.append(m)
         self.pred_vel_pub.publish(arr)
+
+    def publish_ilos(
+        self,
+        x: float,
+        y: float,
+        psi_d: float,
+        lookahead: tuple[float, float] | None = None,
+    ) -> None:
+        """Arrow along the ILOS target heading, and the lookahead point on the path.
+
+        The arrow is the heading sent to the yaw loop. It includes the integral
+        correction, so it does not always point at the lookahead marker.
+        """
+        header = self._hdr()
+        length = max(self._ilos_arrow_m, 0.3)
+        arr = MarkerArray()
+        clear = Marker()
+        clear.header = header
+        clear.action = Marker.DELETEALL
+        arr.markers.append(clear)
+
+        heading = Marker()
+        heading.header = header
+        heading.ns = "ilos_heading"
+        heading.id = 0
+        heading.type = Marker.ARROW
+        heading.action = Marker.ADD
+        heading.pose.orientation.w = 1.0
+        start = Point(x=float(x), y=float(y), z=0.35)
+        end = Point(
+            x=start.x + length * math.cos(psi_d),
+            y=start.y + length * math.sin(psi_d),
+            z=0.35,
+        )
+        heading.points = [start, end]
+        heading.scale.x = 0.06
+        heading.scale.y = 0.16
+        heading.scale.z = 0.2
+        heading.color.r = 1.0
+        heading.color.g = 0.78
+        heading.color.b = 0.05
+        heading.color.a = 0.95
+        arr.markers.append(heading)
+        # Sit the caption just beside the arrow tip so it does not cover the head.
+        side_x = -math.sin(psi_d)
+        side_y = math.cos(psi_d)
+        arr.markers.append(
+            _view_text(
+                header,
+                "ilos_heading_label",
+                3,
+                "target heading",
+                end.x + 0.35 * side_x,
+                end.y + 0.35 * side_y,
+                0.7,
+                1.0,
+                0.78,
+                0.05,
+            )
+        )
+
+        if lookahead is not None:
+            lx, ly = lookahead
+            carrot = Marker()
+            carrot.header = header
+            carrot.ns = "ilos_lookahead"
+            carrot.id = 1
+            carrot.type = Marker.SPHERE
+            carrot.action = Marker.ADD
+            carrot.pose.position.x = float(lx)
+            carrot.pose.position.y = float(ly)
+            carrot.pose.position.z = 0.35
+            carrot.pose.orientation.w = 1.0
+            carrot.scale.x = 0.35
+            carrot.scale.y = 0.35
+            carrot.scale.z = 0.35
+            carrot.color.r = 1.0
+            carrot.color.g = 0.55
+            carrot.color.b = 0.0
+            carrot.color.a = 0.95
+            arr.markers.append(carrot)
+
+            link = Marker()
+            link.header = header
+            link.ns = "ilos_lookahead"
+            link.id = 2
+            link.type = Marker.LINE_STRIP
+            link.action = Marker.ADD
+            link.pose.orientation.w = 1.0
+            link.points = [Point(x=float(x), y=float(y), z=0.2), Point(x=float(lx), y=float(ly), z=0.2)]
+            link.scale.x = 0.04
+            link.color.r = 1.0
+            link.color.g = 0.55
+            link.color.b = 0.0
+            link.color.a = 0.7
+            arr.markers.append(link)
+            to_x, to_y = float(lx) - float(x), float(ly) - float(y)
+            span = math.hypot(to_x, to_y)
+            if span < 1e-6:
+                off_x, off_y = 0.35, 0.0
+            else:
+                off_x, off_y = -0.35 * to_y / span, 0.35 * to_x / span
+            arr.markers.append(
+                _view_text(
+                    header,
+                    "ilos_lookahead_label",
+                    4,
+                    "lookahead",
+                    float(lx) + off_x,
+                    float(ly) + off_y,
+                    0.7,
+                    1.0,
+                    0.55,
+                    0.0,
+                )
+            )
+
+        self.ilos_pub.publish(arr)
 
     def publish_pose(self, x: float, y: float, psi: float) -> None:
         ps = PoseStamped()

@@ -32,8 +32,8 @@ ilos:
   e_i_limit: 2.171127177713049
   advance_eps_m: 0.15
 gs_mpc:
-  horizon: 20
-  dt: 0.5
+  horizon: 10
+  dt: 1.0
   period_s: 0.10
   u_min: 0.02
   u_max: 0.516274073134147
