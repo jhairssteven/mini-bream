@@ -49,7 +49,7 @@ planner_server:
       # Match the follower Dubins radius (ilos/gs turning_radius_m 5.71).
       # 0.3 m at ~0.5 m/s asks for ~1.7 rad/s of yaw. The boat does not yaw
       # that fast once it is moving, so each replan hooked the opposite way.
-      minimum_turning_radius: 5.7
+      minimum_turning_radius: 0.7
       angle_quantization_bins: 72
       analytic_expansion_ratio: 3.5
       # A 90° arc at R=5.7 m is ~9 m; 6 m rejected those shots. Stay under
