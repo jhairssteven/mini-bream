@@ -15,7 +15,8 @@ Examples:
   # Longer range: lower air rate + higher power (if legal); match both ends
   python3 configure_rfd_modem.py --port ... --air-speed 12 --tx-power 30
 
-Defaults: UART 57600, air 64 kbps, NETID 25, TX 20 dBm, MAVLINK off, OPPRESEND off.
+Defaults: UART 57600, air 64 kbps, NETID 25, TX 20 dBm, MAVLINK off, OPPRESEND off,
+20 channels. S10=50 does not fit 915–928 MHz and the pair will not lock.
 Stop radio_rx / telemetry_tx first so the serial port is free.
 Both ends must match (including S7 OPPRESEND); a SiK 1.9 ↔ 1.13 pair is OK if params match.
 """
@@ -63,7 +64,7 @@ class ModemSettings:
     oppresend: int = 0  # must match pair (older SiK 1.9 defaults to 1)
     min_freq: int = 915000
     max_freq: int = 928000
-    num_channels: int = 50
+    num_channels: int = 20  # Floor((928 - 915) / 0.65); 50 will not lock this band
 
     def as_at_commands(self) -> list[str]:
         return [
@@ -276,7 +277,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--min-freq", type=int, default=915000)
     parser.add_argument("--max-freq", type=int, default=928000)
-    parser.add_argument("--num-channels", type=int, default=50)
+    parser.add_argument(
+        "--num-channels",
+        type=int,
+        default=20,
+        help="S10 hop channels; 20 fits 915–928 MHz (50 will not lock)",
+    )
     args = parser.parse_args(argv)
 
     if not args.port:

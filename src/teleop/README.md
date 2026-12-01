@@ -145,7 +145,7 @@ GPS modules (`u-blox` → `ttyACM*`) are **not** the telemetry radio.
 
 Use `configure_rfd_modem.py` on **each** modem (stop `telemetry_tx` / `radio_rx` first so the port is free). Both ends of a pair must get the same air/netid/freq settings.
 
-**Defaults (lab teleop):** UART **57600**, air **64** kbps, NETID **25**, TX **20** dBm, MAVLINK **off**, OPPRESEND **off**. Both ends must match (including `S7`); older SiK **1.9** boards often ship with `OPPRESEND=1` while **1.13** uses `0` — that mismatch breaks pairing.
+**Defaults (lab teleop):** UART **57600**, air **64** kbps, NETID **25**, TX **20** dBm, MAVLINK **off**, OPPRESEND **off**, **20 channels**. Both ends must match (including `S7` and `S10`). Older SiK **1.9** boards often ship with `OPPRESEND=1` while **1.13** uses `0`. `S10=50` does not fit 915–928 MHz (`floor((928-915)/0.65) = 20`) and the pair will not lock.
 
 ```bash
 cd <repo>/src/teleop
@@ -166,6 +166,7 @@ ATS2=64          # air rate; lower (e.g. 12) for more range; must match
 ATS3=25          # NETID — must match
 ATS4=20          # TX power dBm (up to 30 if legal); lab OK at 20
 ATS6=0           # MAVLINK framing OFF (required for our 9-byte frames)
+ATS10=20         # hop channels for 915–928 MHz; 50 will not lock
 AT&W
 ATZ
 ```
