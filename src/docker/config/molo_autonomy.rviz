@@ -6,8 +6,9 @@ Panels:
       Expanded:
         - /Global Options1
         - /Nav2 Plan1/Topic1
+        - /MarkerArray1/Topic1
       Splitter Ratio: 0.6562009453773499
-    Tree Height: 667
+    Tree Height: 725
   - Class: rviz_common/Selection
     Name: Selection
   - Class: rviz_common/Tool Properties
@@ -124,7 +125,7 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Best Effort
-        Value: /rslidar_points/self_filtered
+        Value: /rslidar_points
       Use Fixed Frame: true
       Use rainbow: false
       Value: false
@@ -136,14 +137,14 @@ Visualization Manager:
       Name: Local Costmap
       Topic:
         Depth: 5
-        Durability Policy: Volatile
+        Durability Policy: Transient Local
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /global_costmap/costmap
       Update Topic:
         Depth: 5
-        Durability Policy: Volatile
+        Durability Policy: Transient Local
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /global_costmap/costmap_updates
@@ -153,7 +154,7 @@ Visualization Manager:
       Buffer Length: 1
       Class: rviz_default_plugins/Path
       Color: 0; 220; 255
-      Enabled: false
+      Enabled: true
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
@@ -171,12 +172,12 @@ Visualization Manager:
       Shaft Length: 0.10000000149011612
       Topic:
         Depth: 5
-        Durability Policy: Volatile
+        Durability Policy: Transient Local
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /plan
-      Value: false
+      Value: true
     - Alpha: 1
       Buffer Length: 1
       Class: rviz_default_plugins/Path
@@ -230,7 +231,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /molo/local_plan/debug/path
       Value: true
     - Alpha: 1
@@ -267,7 +268,7 @@ Visualization Manager:
           Enabled: true
           Name: MPC Predicted Velocity
           Namespaces:
-            pred_velocity: true
+            {}
           Topic:
             Depth: 5
             Durability Policy: Volatile
@@ -311,10 +312,7 @@ Visualization Manager:
           Enabled: true
           Name: ILOS Target Heading
           Namespaces:
-            ilos_heading: true
-            ilos_heading_label: false
-            ilos_lookahead: true
-            ilos_lookahead_label: false
+            {}
           Topic:
             Depth: 5
             Durability Policy: Volatile
@@ -333,7 +331,7 @@ Visualization Manager:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /molo/local_plan/debug/markers
       Value: true
     - Class: rviz_default_plugins/Marker
@@ -346,7 +344,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /molo/local_plan/debug/start
       Value: true
     - Class: rviz_default_plugins/Marker
@@ -359,7 +357,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Filter size: 10
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /molo/local_plan/debug/goal
       Value: true
     - Class: rviz_default_plugins/MarkerArray
@@ -371,7 +369,7 @@ Visualization Manager:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /molo_h0/recent_poses
       Value: true
     - Alpha: 1
@@ -383,7 +381,7 @@ Visualization Manager:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: ""
       Enabled: true
       Links:
@@ -448,6 +446,18 @@ Visualization Manager:
           Value: false
       Enabled: true
       Name: heading
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: MarkerArray
+      Namespaces:
+        self_filter: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /self_filter/debug_markers
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 80; 80; 80
@@ -468,14 +478,14 @@ Visualization Manager:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: /clicked_point
     - Class: rviz_default_plugins/SetGoal
       Topic:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
-        Reliability Policy: Reliable
+        Reliability Policy: Best Effort
         Value: goal_pose
   Transformation:
     Current:
@@ -484,33 +494,33 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 12.06755542755127
+      Distance: 6.418295860290527
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 1.6797006130218506
-        Y: 2.203195810317993
-        Z: 1.3070820569992065
+        X: -0.28677424788475037
+        Y: -0.15226086974143982
+        Z: -0.37535232305526733
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.5697963237762451
+      Pitch: 1.0247961282730103
       Target Frame: base_link
       Value: Orbit (rviz_default_plugins)
-      Yaw: 0.08540193736553192
+      Yaw: 2.400400400161743
     Saved: ~
 Window Geometry:
   Displays:
     collapsed: false
-  Height: 958
+  Height: 1016
   Hide Left Dock: false
   Hide Right Dock: true
-  QMainWindow State: 000000ff00000000fd00000004000000000000019700000324fc0200000009fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003b00000324000000c700fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000e005a0045004400200052004700420000000000ffffffff0000000000000000000000010000010f00000298fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073000000003b00000298000000a000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004e70000003efc0100000002fb0000000800540069006d00650100000000000004e70000025300fffffffb0000000800540069006d006501000000000000045000000000000000000000034a0000032400000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  QMainWindow State: 000000ff00000000fd0000000400000000000001970000035efc0200000009fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003b0000035e000000c700fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000e005a0045004400200052004700420000000000ffffffff0000000000000000000000010000010f00000298fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073000000003b00000298000000a000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000007360000003efc0100000002fb0000000800540069006d00650100000000000007360000025300fffffffb0000000800540069006d00650100000000000004500000000000000000000005990000035e00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
   Selection:
     collapsed: false
   Time:
@@ -519,6 +529,6 @@ Window Geometry:
     collapsed: false
   Views:
     collapsed: true
-  Width: 1255
-  X: 2601
-  Y: 472
+  Width: 1846
+  X: 74
+  Y: 27

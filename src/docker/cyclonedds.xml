@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Cyclone DDS static peers on 192.168.0.0/24 (robot LAN).
-     .101 Pi (wlan0)  .102 Jetson  .104 c2
+     .101 Pi (wlan0)  .102 Jetson  .103 ground station wifi
      Only list hosts that answer ARP. A missing peer blocks the shared
      UDP socket for the ARP timeout and stalls every publisher in the process. -->
 <CycloneDDS xmlns="https://cdds.io/config">
@@ -18,7 +18,7 @@
       <Peers>
         <Peer address="192.168.0.101"/> <!-- Pi wlan0 -->
         <Peer address="192.168.0.102"/> <!-- Jetson -->
-        <Peer address="192.168.0.104"/> <!-- c2 -->
+        <Peer address="192.168.0.103"/> <!-- ground station wifi -->
       </Peers>
     </Discovery>
   </Domain>
