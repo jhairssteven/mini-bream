@@ -40,3 +40,10 @@ volumes:
     center: {x: -0.33655, y: 0.0, z: 0.3302}
     size: {x: 0.075, y: 0.075, z: 0.6604}
     rpy: [0.0, 0.0, 0.0]
+  
+  - name: hull_water_noise
+    enabled: true
+    center: {x: 0.0, y: 0.0, z: 0.0}
+    size: {x: 2.0, y: 2.0, z: 1.0}
+    rpy: [0.0, 0.0, 0.0]
+
