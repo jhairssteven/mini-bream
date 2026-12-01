@@ -129,14 +129,14 @@ def generate_launch_description():
     return LaunchDescription(
         [
             OpaqueFunction(function=_environment_setup),
-            DeclareLaunchArgument("platform", default_value="blueboat_sim"),
+            DeclareLaunchArgument("platform", default_value="real"),
             DeclareLaunchArgument(
                 "controller",
-                default_value="ilos",
+                default_value="gs",
                 description="Path follower controller: ilos | h0 | mpc | gs | gs_mpc_ilos",
             ),
             DeclareLaunchArgument("enable_follower", default_value="true"),
-            DeclareLaunchArgument("use_sim_time", default_value="true"),
+            DeclareLaunchArgument("use_sim_time", default_value="false"),
             OpaqueFunction(function=_setup),
             OpaqueFunction(function=_follower_node),
         ]
