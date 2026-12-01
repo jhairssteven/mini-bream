@@ -24,3 +24,18 @@ def latlon_to_local_enu(
     north = dlat * _WGS84_A
     up = alt_m - origin_alt_m
     return east, north, up
+
+
+def local_enu_to_latlon(
+    east_m: float,
+    north_m: float,
+    up_m: float,
+    origin_lat_deg: float,
+    origin_lon_deg: float,
+    origin_alt_m: float,
+) -> tuple[float, float, float]:
+    """Convert local ENU meters to WGS84 lat/lon/alt relative to an origin."""
+    cos_lat = math.cos(math.radians(origin_lat_deg))
+    lat_deg = origin_lat_deg + math.degrees(north_m / _WGS84_A)
+    lon_deg = origin_lon_deg + math.degrees(east_m / (cos_lat * _WGS84_A))
+    return lat_deg, lon_deg, origin_alt_m + up_m

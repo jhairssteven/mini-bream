@@ -84,6 +84,8 @@ services:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
       # 1 starts the browser joystick in its own tmux session. Default off.
       - VIRTUAL_JOYSTICK=${VIRTUAL_JOYSTICK:-0}
+      # 1 replaces both u-blox receivers with mock_dual_gps. Default off.
+      - MOCK_GPS=${MOCK_GPS:-0}
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
     volumes:

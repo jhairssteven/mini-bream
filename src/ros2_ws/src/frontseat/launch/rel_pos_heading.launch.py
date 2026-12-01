@@ -4,13 +4,15 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import RegisterEventHandler, EmitEvent
+from launch.actions import DeclareLaunchArgument, RegisterEventHandler, EmitEvent
+from launch.conditions import IfCondition, UnlessCondition
 from launch.events import Shutdown
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 import launch
 
 
-def get_gps_node_launcher(gps_params, node_name, fix_topic, rover=False):
+def get_gps_node_launcher(gps_params, node_name, fix_topic, rover=False, condition=None):
     remappings = [
         (f'/{node_name}/fix', fix_topic),
         ('fix', fix_topic),
@@ -30,10 +32,14 @@ def get_gps_node_launcher(gps_params, node_name, fix_topic, rover=False):
         output='screen',
         parameters=[gps_params],
         remappings=remappings,
+        condition=condition,
     )
 
 
 def generate_launch_description():
+    use_mock_gps = LaunchConfiguration('use_mock_gps')
+    real_gps = UnlessCondition(use_mock_gps)
+
     pkg_share = get_package_share_directory('frontseat')
     config_dir = os.path.join(pkg_share, 'config')
     ublox_config_dir = os.path.join(config_dir, 'ublox_gps')
@@ -44,12 +50,21 @@ def generate_launch_description():
         node_name='ublox_gps_rover',
         fix_topic='/fix/rover',
         rover=True,
+        condition=real_gps,
     )
     gps_base = get_gps_node_launcher(
         os.path.join(ublox_config_dir, 'base.yaml'),
         node_name='ublox_gps_base',
         fix_topic='/fix/base',
         rover=False,
+        condition=real_gps,
+    )
+    mock_gps = Node(
+        package='frontseat',
+        executable='mock_dual_gps',
+        name='mock_dual_gps',
+        output='screen',
+        condition=IfCondition(use_mock_gps),
     )
 
     static_tf = Node(
@@ -107,19 +122,27 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'use_mock_gps',
+            default_value='false',
+            description='Publish synthetic rover, base, and NAV-RELPOSNED instead of u-blox.',
+        ),
         gps_rover,
         gps_base,
+        mock_gps,
         static_tf,
         rel_pos_heading,
         heading_ekf,
         gps_map_odom,
         RegisterEventHandler(
+            condition=real_gps,
             event_handler=launch.event_handlers.OnProcessExit(
                 target_action=gps_rover,
                 on_exit=[EmitEvent(event=Shutdown())],
             ),
         ),
         RegisterEventHandler(
+            condition=real_gps,
             event_handler=launch.event_handlers.OnProcessExit(
                 target_action=gps_base,
                 on_exit=[EmitEvent(event=Shutdown())],

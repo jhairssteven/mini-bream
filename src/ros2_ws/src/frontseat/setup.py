@@ -41,6 +41,7 @@ setup(
             'thrust_source_selector = frontseat.ThrustSourceSelectorNode:main',
             'joystick = frontseat.JoystickHandlerNode:main',
             'rel_pos_heading = frontseat.RelPosHeadingNode:main',
+            'mock_dual_gps = frontseat.MockDualGpsNode:main',
             'heading_ekf = frontseat.HeadingEkfNode:main',
             'gps_map_odom = frontseat.GpsMapOdomNode:main',
             'static_tf_broadcaster = frontseat.StaticTfBroadcasterNode:main',
