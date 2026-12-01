@@ -152,6 +152,7 @@ cd <repo>/src/teleop
 PORT=/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0
 
 python3 configure_rfd_modem.py --port "$PORT" --show   # inspect
+# use sudo python3... if getting permission error
 python3 configure_rfd_modem.py --port "$PORT"          # apply defaults
 
 # Longer range example (run identical args on the other modem too)
