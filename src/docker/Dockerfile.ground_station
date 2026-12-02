@@ -19,7 +19,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY docker/start_ground_station.sh /start_ground_station.sh
 RUN chmod +x /start_ground_station.sh
 
-RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc && \
+    echo "source /workspace/ros2_ws/install/setup.bash 2>/dev/null || true" >> ~/.bashrc
 
 ENV DEBIAN_FRONTEND=dialog
 WORKDIR /workspace/ros2_ws

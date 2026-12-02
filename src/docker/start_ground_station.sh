@@ -46,8 +46,7 @@ write_cyclonedds_config
 
 source /opt/ros/humble/setup.bash
 
-# Build packages from the GS-local mounted workspace (field: separate machine from
-# Jetson autonomy — do not rely on autonomy's install/ overlay).
+# Build packages from the GS-local mounted workspace
 cd /workspace/ros2_ws
 _gs_pkgs=()
 [[ -d src/frontseat ]] && _gs_pkgs+=(frontseat)
@@ -60,7 +59,16 @@ if ((${#_gs_pkgs[@]})); then
     echo "[ground_station] WARNING: colcon build failed for ${_gs_pkgs[*]}" >&2
   fi
 fi
+set +u
 source /workspace/ros2_ws/install/setup.bash
+set -u
+
+# Humble + workspace overlay are already in ~/.bashrc via Dockerfile.ground_station.
+# CYCLONEDDS_URI is runtime-generated (iface/address), so persist it for docker-exec shells.
+if [[ -n "${CYCLONEDDS_URI:-}" ]]; then
+  _gs_dds_line="export CYCLONEDDS_URI=${CYCLONEDDS_URI}"
+  grep -qxF "${_gs_dds_line}" ~/.bashrc 2>/dev/null || echo "${_gs_dds_line}" >> ~/.bashrc
+fi
 
 echo "[ground_station] live plots: ros2 run molo_live_viz live_bridge  →  http://127.0.0.1:8767/"
 
