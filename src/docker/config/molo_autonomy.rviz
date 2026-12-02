@@ -6,7 +6,7 @@ Panels:
       Expanded:
         - /Global Options1
         - /Nav2 Plan1/Topic1
-        - /MarkerArray1/Topic1
+        - /self_filter_debug_markers1/Topic1
       Splitter Ratio: 0.6562009453773499
     Tree Height: 725
   - Class: rviz_common/Selection
@@ -25,7 +25,7 @@ Panels:
     Experimental: false
     Name: Time
     SyncMode: 0
-    SyncSource: LiDAR Scan
+    SyncSource: ""
 Visualization Manager:
   Class: ""
   Displays:
@@ -209,34 +209,6 @@ Visualization Manager:
     - Alpha: 1
       Buffer Length: 1
       Class: rviz_default_plugins/Path
-      Color: 255; 200; 0
-      Enabled: true
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.05000000074505806
-      Name: Plan Debug Path
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 200; 0
-      Pose Style: None
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo/local_plan/debug/path
-      Value: true
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz_default_plugins/Path
       Color: 255; 0; 0
       Enabled: true
       Head Diameter: 0.30000001192092896
@@ -268,7 +240,7 @@ Visualization Manager:
           Enabled: true
           Name: MPC Predicted Velocity
           Namespaces:
-            {}
+            pred_velocity: true
           Topic:
             Depth: 5
             Durability Policy: Volatile
@@ -312,7 +284,10 @@ Visualization Manager:
           Enabled: true
           Name: ILOS Target Heading
           Namespaces:
-            {}
+            ilos_heading: true
+            ilos_heading_label: true
+            ilos_lookahead: true
+            ilos_lookahead_label: true
           Topic:
             Depth: 5
             Durability Policy: Volatile
@@ -322,56 +297,6 @@ Visualization Manager:
           Value: true
       Enabled: true
       Name: ILOS
-    - Class: rviz_default_plugins/MarkerArray
-      Enabled: true
-      Name: Plan Debug Markers
-      Namespaces:
-        {}
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo/local_plan/debug/markers
-      Value: true
-    - Class: rviz_default_plugins/Marker
-      Enabled: true
-      Name: Plan Start
-      Namespaces:
-        {}
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo/local_plan/debug/start
-      Value: true
-    - Class: rviz_default_plugins/Marker
-      Enabled: true
-      Name: Plan Goal
-      Namespaces:
-        {}
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo/local_plan/debug/goal
-      Value: true
-    - Class: rviz_default_plugins/MarkerArray
-      Enabled: true
-      Name: Recent Pose Trail
-      Namespaces:
-        {}
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Best Effort
-        Value: /molo_h0/recent_poses
-      Value: true
     - Alpha: 1
       Class: rviz_default_plugins/RobotModel
       Collision Enabled: false
@@ -409,7 +334,7 @@ Visualization Manager:
           Enabled: true
           Name: Heading Raw GPS
           Namespaces:
-            {}
+            heading_raw: true
           Topic:
             Depth: 50
             Durability Policy: Volatile
@@ -448,7 +373,7 @@ Visualization Manager:
       Name: heading
     - Class: rviz_default_plugins/MarkerArray
       Enabled: true
-      Name: MarkerArray
+      Name: self_filter_debug_markers
       Namespaces:
         self_filter: true
       Topic:
@@ -458,6 +383,76 @@ Visualization Manager:
         Reliability Policy: Best Effort
         Value: /self_filter/debug_markers
       Value: true
+    - Class: rviz_common/Group
+      Displays:
+        - Class: rviz_default_plugins/MarkerArray
+          Enabled: true
+          Name: Plan Debug Markers
+          Namespaces:
+            {}
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo/local_plan/debug/markers
+          Value: true
+        - Class: rviz_default_plugins/Marker
+          Enabled: true
+          Name: Plan Start
+          Namespaces:
+            {}
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            Filter size: 10
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo/local_plan/debug/start
+          Value: true
+        - Class: rviz_default_plugins/Marker
+          Enabled: true
+          Name: Plan Goal
+          Namespaces:
+            {}
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            Filter size: 10
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo/local_plan/debug/goal
+          Value: true
+        - Alpha: 1
+          Buffer Length: 1
+          Class: rviz_default_plugins/Path
+          Color: 255; 200; 0
+          Enabled: true
+          Head Diameter: 0.30000001192092896
+          Head Length: 0.20000000298023224
+          Length: 0.30000001192092896
+          Line Style: Lines
+          Line Width: 0.05000000074505806
+          Name: Plan Debug Path
+          Offset:
+            X: 0
+            Y: 0
+            Z: 0
+          Pose Color: 255; 200; 0
+          Pose Style: None
+          Radius: 0.029999999329447746
+          Shaft Diameter: 0.10000000149011612
+          Shaft Length: 0.10000000149011612
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            Filter size: 10
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /molo/local_plan/debug/path
+          Value: true
+      Enabled: false
+      Name: local_plan?
   Enabled: true
   Global Options:
     Background Color: 80; 80; 80
@@ -494,25 +489,25 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 6.418295860290527
+      Distance: 21.935131072998047
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: -0.28677424788475037
-        Y: -0.15226086974143982
-        Z: -0.37535232305526733
+        X: -2.9671847820281982
+        Y: -0.23399947583675385
+        Z: -1.2496432065963745
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.0247961282730103
+      Pitch: 1.5697963237762451
       Target Frame: base_link
       Value: Orbit (rviz_default_plugins)
-      Yaw: 2.400400400161743
+      Yaw: 4.675401210784912
     Saved: ~
 Window Geometry:
   Displays:
