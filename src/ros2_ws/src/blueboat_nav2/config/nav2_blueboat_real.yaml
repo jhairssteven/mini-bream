@@ -28,7 +28,8 @@ pointcloud_to_laserscan:
     angle_max: 3.14159
     angle_increment: 0.00872665
     scan_time: 0.1
-    range_min: 0.8
+    # range min set to 4.0m to do the hull water noise filtering with nav2's C++ instead of using Python
+    range_min: 4.0
     range_max: 55.0
     use_inf: true
 

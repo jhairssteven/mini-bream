@@ -5,8 +5,9 @@ Panels:
     Property Tree Widget:
       Expanded:
         - /Global Options1
-        - /TF1
         - /Nav2 Plan1/Topic1
+        - /RobotModel1/Status1
+        - /self_filter_debug_markers1/Status1
         - /self_filter_debug_markers1/Topic1
       Splitter Ratio: 0.6562009453773499
     Tree Height: 725
@@ -55,53 +56,31 @@ Visualization Manager:
         All Enabled: false
         base_link:
           Value: true
-        base_link/front_camera_sensor:
+        gps_base:
           Value: false
-        base_link/imu_blueboat_sensor:
+        gps_center_link:
           Value: false
-        base_link/lidar_blueboat_sensor:
-          Value: false
-        base_link/navsat:
-          Value: false
-        blueboat:
-          Value: false
-        front_camera_link:
-          Value: false
-        front_camera_link_optical:
-          Value: false
-        front_camera_post_arm_link:
-          Value: false
-        front_camera_post_link:
-          Value: false
-        gps_blueboat_link:
-          Value: false
-        imu_blueboat_link:
-          Value: false
-        left_engine_link:
-          Value: false
-        left_propeller_link:
-          Value: false
-        lidar_blueboat_link:
-          Value: false
-        lidar_blueboat_post_arm_link:
-          Value: false
-        lidar_blueboat_post_link:
-          Value: false
-        lidar_obstacle_course:
-          Value: false
-        lidar_obstacle_course_harner:
+        gps_rover:
           Value: false
         map:
           Value: false
-        open_water:
+        rslidar:
           Value: false
-        open_water_harner:
+        thruster_port_link:
           Value: false
-        right_engine_link:
+        thruster_starboard_link:
           Value: false
-        right_propeller_link:
+        zed_camera_center:
           Value: false
-        world:
+        zed_camera_link:
+          Value: false
+        zed_left_camera_frame:
+          Value: false
+        zed_left_camera_frame_optical:
+          Value: false
+        zed_right_camera_frame:
+          Value: false
+        zed_right_camera_frame_optical:
           Value: false
       Marker Scale: 3
       Name: TF
@@ -111,46 +90,26 @@ Visualization Manager:
       Tree:
         map:
           base_link:
-            base_link/front_camera_sensor:
+            gps_base:
               {}
-            base_link/imu_blueboat_sensor:
+            gps_center_link:
               {}
-            base_link/lidar_blueboat_sensor:
+            gps_rover:
               {}
-            base_link/navsat:
+            rslidar:
               {}
-            blueboat:
-              left_engine_link:
-                {}
-              left_propeller_link:
-                {}
-              right_engine_link:
-                {}
-              right_propeller_link:
-                {}
-            front_camera_post_link:
-              front_camera_post_arm_link:
-                front_camera_link:
-                  front_camera_link_optical:
+            thruster_port_link:
+              {}
+            thruster_starboard_link:
+              {}
+            zed_camera_link:
+              zed_camera_center:
+                zed_left_camera_frame:
+                  zed_left_camera_frame_optical:
                     {}
-            gps_blueboat_link:
-              {}
-            imu_blueboat_link:
-              {}
-            lidar_blueboat_post_link:
-              lidar_blueboat_post_arm_link:
-                lidar_blueboat_link:
-                  {}
-          lidar_obstacle_course:
-            {}
-          lidar_obstacle_course_harner:
-            {}
-          open_water:
-            {}
-          open_water_harner:
-            {}
-          world:
-            {}
+                zed_right_camera_frame:
+                  zed_right_camera_frame_optical:
+                    {}
       Update Interval: 0
       Value: true
     - Alpha: 0.8500000238418579
@@ -366,7 +325,7 @@ Visualization Manager:
           Enabled: true
           Name: MPC Predicted Velocity
           Namespaces:
-            pred_velocity: true
+            {}
           Topic:
             Depth: 5
             Durability Policy: Volatile
@@ -410,10 +369,7 @@ Visualization Manager:
           Enabled: true
           Name: ILOS Target Heading
           Namespaces:
-            ilos_heading: true
-            ilos_heading_label: true
-            ilos_lookahead: true
-            ilos_lookahead_label: true
+            {}
           Topic:
             Depth: 5
             Durability Policy: Volatile
@@ -460,7 +416,7 @@ Visualization Manager:
           Enabled: true
           Name: Heading Raw GPS
           Namespaces:
-            {}
+            heading_raw: true
           Topic:
             Depth: 50
             Durability Policy: Volatile
@@ -501,7 +457,7 @@ Visualization Manager:
       Enabled: true
       Name: self_filter_debug_markers
       Namespaces:
-        {}
+        self_filter: true
       Topic:
         Depth: 5
         Durability Policy: Volatile
@@ -615,16 +571,16 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 19.443805694580078
+      Distance: 35.77309799194336
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0.8699824213981628
-        Y: 2.3112826347351074
-        Z: -1.2484384775161743
+        X: 3.4637374877929688
+        Y: 2.0208442211151123
+        Z: -1.2476660013198853
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
@@ -651,5 +607,5 @@ Window Geometry:
   Views:
     collapsed: true
   Width: 1080
-  X: 2597
-  Y: 156
+  X: 705
+  Y: 27

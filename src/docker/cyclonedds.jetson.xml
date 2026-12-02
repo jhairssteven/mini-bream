@@ -6,14 +6,17 @@
   <Domain>
     <General>
       <Interfaces>
-        <NetworkInterface address="192.168.0.102" multicast="true"/>
+        <NetworkInterface address="192.168.0.102" multicast="false"/>
       </Interfaces>
-      <AllowMulticast>true</AllowMulticast>
+      <!-- Unicast to the peers below. Multicast floods ~100 Mbps onto the
+           network and delays every Wi-Fi subscriber. -->
+      <AllowMulticast>false</AllowMulticast>
     </General>
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>120</MaxAutoParticipantIndex>
       <Peers>
+        <Peer address="127.0.0.1"/> <!-- same-host processes; multicast is off -->
         <Peer address="192.168.0.101"/> <!-- Pi wlan0 -->
         <Peer address="192.168.0.103"/> <!-- ground station wifi -->
       </Peers>

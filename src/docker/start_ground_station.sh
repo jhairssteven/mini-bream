@@ -9,11 +9,11 @@ write_cyclonedds_config() {
   local iface_xml
 
   if [[ -n "${iface}" ]]; then
-    iface_xml="<NetworkInterface name=\"${iface}\" multicast=\"true\"/>"
+    iface_xml="<NetworkInterface name=\"${iface}\" multicast=\"false\"/>"
   elif [[ -n "${address}" ]]; then
-    iface_xml="<NetworkInterface address=\"${address}\" multicast=\"true\"/>"
+    iface_xml="<NetworkInterface address=\"${address}\" multicast=\"false\"/>"
   else
-    iface_xml="<NetworkInterface autodetermine=\"true\" priority=\"default\" multicast=\"default\"/>"
+    iface_xml="<NetworkInterface autodetermine=\"true\" priority=\"default\" multicast=\"false\"/>"
   fi
 
   cat > "${out}" <<EOF
@@ -24,13 +24,15 @@ write_cyclonedds_config() {
       <Interfaces>
         ${iface_xml}
       </Interfaces>
-      <AllowMulticast>true</AllowMulticast>
+      <!-- Unicast only. Multicast data overruns the travel router's 100 Mbps port. -->
+      <AllowMulticast>false</AllowMulticast>
     </General>
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>120</MaxAutoParticipantIndex>
       <Peers>
         <!-- Only hosts that answer ARP. A dead peer blocks the UDP socket. -->
+        <Peer address="127.0.0.1"/> <!-- same-host processes; multicast is off -->
         <Peer address="192.168.0.101"/> <!-- Pi -->
         <Peer address="192.168.0.102"/> <!-- Jetson -->
       </Peers>

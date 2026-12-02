@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Cyclone DDS static peers on 192.168.0.0/24 (robot LAN).
      .101 Pi (wlan0)  .102 Jetson  .103 ground station wifi
+     Unicast only. Multicast data (239.255.0.1) exceeds the travel router's
+     100 Mbps Ethernet port and stalls Wi-Fi subscribers.
      Only list hosts that answer ARP. A missing peer blocks the shared
      UDP socket for the ARP timeout and stalls every publisher in the process. -->
 <CycloneDDS xmlns="https://cdds.io/config">
@@ -8,14 +10,15 @@
     <General>
       <Interfaces>
         <!-- Pi + Jetson: wired LAN on eth0. Ground uses cyclonedds.ground.xml -->
-        <NetworkInterface name="eth0" multicast="true"/>
+        <NetworkInterface name="eth0" multicast="false"/>
       </Interfaces>
-      <AllowMulticast>true</AllowMulticast>
+      <AllowMulticast>false</AllowMulticast>
     </General>
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>120</MaxAutoParticipantIndex>
       <Peers>
+        <Peer address="127.0.0.1"/> <!-- same-host processes; multicast is off -->
         <Peer address="192.168.0.101"/> <!-- Pi wlan0 -->
         <Peer address="192.168.0.102"/> <!-- Jetson -->
         <Peer address="192.168.0.103"/> <!-- ground station wifi -->

@@ -14,7 +14,7 @@
 #
 # Environment (optional):
 #   JETSON_IP=192.168.0.102          JETSON_SSH_USER=orin-nano
-#   JETSON_REPO=/home/orin-nano/mini-bream
+#   JETSON_REPO=/home/orin-nano/Documents/mini-bream
 #   GROUND_IP=192.168.0.103          GROUND_SSH_USER=steven
 #   GROUND_REPO=/path/on/ground/to/mini-bream
 #   SSHPASS_JETSON=...  SSHPASS_GROUND=...  (password auth via sshpass)
