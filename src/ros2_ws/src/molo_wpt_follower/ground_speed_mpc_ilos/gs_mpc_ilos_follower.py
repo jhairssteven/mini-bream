@@ -406,8 +406,8 @@ class GsMpcIlosFollowerNode(Node):
         kappa = float(ref.kappa) if self._path else 0.0
 
         app = self.cfg.get("control", {}).get("approach", "gs_mpc_ilos")
+        t = now - self._t0 if self._t0 is not None else 0.0
         if self._log_file:
-            t = now - self._t0
             self._log_file.write(
                 f"{t:.4f},{self._x:.5f},{self._y:.5f},{self._psi:.5f},"
                 f"{self._u:.4f},{self._v:.4f},{self._r:.4f},{xte_global:.5f},"
@@ -416,6 +416,27 @@ class GsMpcIlosFollowerNode(Node):
                 f"{u_g_meas:.4f},{self._u_mpc:.4f},{psi_d:.5f},{x_force:.3f},{n_moment:.3f}\n"
             )
             self._log_file.flush()
+
+        self.viz.publish_telemetry(
+            t=t,
+            x=self._x,
+            y=self._y,
+            psi=self._psi,
+            u=self._u,
+            v=self._v,
+            r=self._r,
+            xte=xte_global,
+            u_cmd=u_d,
+            kappa=kappa,
+            approach=app,
+            thrust_l_n=force_l,
+            thrust_r_n=force_r,
+            u_g=u_g_meas,
+            u_mpc=self._u_mpc,
+            psi_d=psi_d,
+            x_force=x_force,
+            n_moment=n_moment,
+        )
 
         with self._viz_lock:
             self._viz_snap = (self._x, self._y, self._psi, xte_global, psi_d, lookahead)

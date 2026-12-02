@@ -46,12 +46,23 @@ write_cyclonedds_config
 
 source /opt/ros/humble/setup.bash
 
-# Build frontseat for BlueBoat URDF/meshes (mounted workspace).
-if [[ -d /workspace/ros2_ws/src/frontseat ]]; then
-  cd /workspace/ros2_ws
-  colcon build --packages-select frontseat --symlink-install
-  source install/setup.bash
+# Build packages from the GS-local mounted workspace (field: separate machine from
+# Jetson autonomy — do not rely on autonomy's install/ overlay).
+cd /workspace/ros2_ws
+_gs_pkgs=()
+[[ -d src/frontseat ]] && _gs_pkgs+=(frontseat)
+[[ -d src/molo_msgs ]] && _gs_pkgs+=(molo_msgs)
+[[ -d src/molo_live_viz ]] && _gs_pkgs+=(molo_live_viz)
+if ((${#_gs_pkgs[@]})); then
+  if colcon build --packages-select "${_gs_pkgs[@]}" --symlink-install; then
+    echo "[ground_station] built: ${_gs_pkgs[*]}"
+  else
+    echo "[ground_station] WARNING: colcon build failed for ${_gs_pkgs[*]}" >&2
+  fi
 fi
+source /workspace/ros2_ws/install/setup.bash
+
+echo "[ground_station] live plots: ros2 run molo_live_viz live_bridge  →  http://127.0.0.1:8767/"
 
 # Local robot_description for RViz RobotModel (TF and odom come from Pi over DDS).
 if ! pgrep -f '[r]obot_state_publisher' >/dev/null 2>&1; then

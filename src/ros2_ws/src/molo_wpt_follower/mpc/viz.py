@@ -13,6 +13,11 @@ from visualization_msgs.msg import Marker, MarkerArray
 
 from path_reference import PathSample
 
+try:
+    from molo_msgs.msg import ControllerTelemetry
+except ImportError:  # pragma: no cover - workspace may not have molo_msgs built yet
+    ControllerTelemetry = None  # type: ignore
+
 # Best-effort: a slow RViz or bag subscriber must not block the control loop.
 _VIZ_QOS = QoSProfile(
     reliability=QoSReliabilityPolicy.BEST_EFFORT,
@@ -88,6 +93,13 @@ class MpcVisualizer:
         self.trav_pub = node.create_publisher(
             Path, t.get("traversed_path", "/molo_mpc/traversed_path"), _VIZ_QOS
         )
+        self._telem_pub = None
+        if ControllerTelemetry is not None:
+            self._telem_pub = node.create_publisher(
+                ControllerTelemetry,
+                t.get("telemetry", "/molo_mpc/telemetry"),
+                _VIZ_QOS,
+            )
 
     def _hdr(self, stamp=None) -> Header:
         h = Header()
@@ -297,6 +309,63 @@ class MpcVisualizer:
 
     def publish_xte(self, xte: float) -> None:
         self.xte_pub.publish(Float32(data=float(xte)))
+
+    def publish_telemetry(
+        self,
+        *,
+        t: float,
+        x: float,
+        y: float,
+        psi: float,
+        u: float = float("nan"),
+        v: float = float("nan"),
+        r: float = float("nan"),
+        xte: float = float("nan"),
+        u_cmd: float = float("nan"),
+        r_ref: float = float("nan"),
+        v_ref: float = float("nan"),
+        kappa: float = float("nan"),
+        approach: str = "",
+        thrust_l_n: float = float("nan"),
+        thrust_r_n: float = float("nan"),
+        u_g: float = float("nan"),
+        u_mpc: float = float("nan"),
+        psi_d: float = float("nan"),
+        x_force: float = float("nan"),
+        n_moment: float = float("nan"),
+        u_mpc_ref: float = float("nan"),
+        v_mpc_ref: float = float("nan"),
+        r_mpc_ref: float = float("nan"),
+    ) -> None:
+        """BEST_EFFORT live sample for ground-station plots (no-op if molo_msgs missing)."""
+        if self._telem_pub is None or ControllerTelemetry is None:
+            return
+        msg = ControllerTelemetry()
+        msg.header = self._hdr()
+        msg.t = float(t)
+        msg.x = float(x)
+        msg.y = float(y)
+        msg.psi = float(psi)
+        msg.u = float(u)
+        msg.v = float(v)
+        msg.r = float(r)
+        msg.xte = float(xte)
+        msg.u_cmd = float(u_cmd)
+        msg.r_ref = float(r_ref)
+        msg.v_ref = float(v_ref)
+        msg.kappa = float(kappa)
+        msg.approach = str(approach or "")
+        msg.thrust_l_n = float(thrust_l_n)
+        msg.thrust_r_n = float(thrust_r_n)
+        msg.u_g = float(u_g)
+        msg.u_mpc = float(u_mpc)
+        msg.psi_d = float(psi_d)
+        msg.x_force = float(x_force)
+        msg.n_moment = float(n_moment)
+        msg.u_mpc_ref = float(u_mpc_ref)
+        msg.v_mpc_ref = float(v_mpc_ref)
+        msg.r_mpc_ref = float(r_mpc_ref)
+        self._telem_pub.publish(msg)
 
     def publish_traversed(self, x: float, y: float, psi: float, min_step: float = 0.3) -> None:
         if self._traj.poses:

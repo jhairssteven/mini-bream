@@ -261,8 +261,8 @@ class IlosFollowerNode(Node):
         self._publish_thrust(left, right)
 
         app = self.cfg.get("control", {}).get("approach", "ilos_pid")
+        t = self.get_clock().now().nanoseconds * 1e-9 - self._t0 if self._t0 is not None else 0.0
         if self._log_file:
-            t = self.get_clock().now().nanoseconds * 1e-9 - self._t0
             self._log_file.write(
                 f"{t:.4f},{self._x:.5f},{self._y:.5f},{self._psi:.5f},"
                 f"{self._u:.4f},{self._v:.4f},{self._r:.4f},{xte:.5f},"
@@ -270,6 +270,23 @@ class IlosFollowerNode(Node):
                 f"{left:.2f},{right:.2f}\n"
             )
             self._log_file.flush()
+
+        self.viz.publish_telemetry(
+            t=t,
+            x=self._x,
+            y=self._y,
+            psi=self._psi,
+            u=self._u,
+            v=self._v,
+            r=self._r,
+            xte=xte,
+            u_cmd=u_cmd,
+            r_ref=r_ref,
+            kappa=kappa,
+            approach=app,
+            thrust_l_n=left,
+            thrust_r_n=right,
+        )
 
         self.viz.publish_pose(self._x, self._y, self._psi)
         self.viz.publish_xte(xte)

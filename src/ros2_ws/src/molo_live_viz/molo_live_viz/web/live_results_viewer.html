@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Live Controller Telemetry</title>
+<script src="/vendor/plotly-2.35.2.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #1a2332; --border: #2d3a4d; --text: #e7ecf3;
+    --muted: #8b9bb4; --accent: #3d9cf0; --ok: #34d399; --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header {
+    display: flex; flex-wrap: wrap; gap: 0.75rem 1.2rem; align-items: center;
+    padding: 0.65rem 1rem; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 1rem; margin: 0; }
+  .meta { font-size: 0.8rem; color: var(--muted); flex: 1; min-width: 12rem; }
+  .meta strong { color: var(--text); }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  label { font-size: 0.75rem; color: var(--muted); display: flex; flex-direction: column; gap: 0.2rem; }
+  input[type="number"] {
+    background: #0d1520; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0.3rem 0.5rem; width: 5rem;
+  }
+  button, .tab {
+    background: #243044; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0.35rem 0.7rem; cursor: pointer; font-weight: 600;
+  }
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 0.4rem;
+    padding: 0.55rem 0.75rem 0;
+    background: var(--bg);
+  }
+  .tab[aria-selected="true"] {
+    background: #2a4a6e;
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .plot-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; padding: 0.75rem;
+  }
+  @media (max-width: 900px) { .plot-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  }
+  .card.wide { grid-column: 1 / -1; }
+  .card-head {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border); user-select: none;
+  }
+  .card-head h2 { margin: 0; font-size: 0.85rem; color: var(--muted); flex: 1; }
+  .plot { width: 100%; height: 280px; }
+  .plot.tall { height: 320px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live telemetry</h1>
+  <label>Window [s]
+    <input type="number" id="windowS" value="60" min="5" max="600" step="5" />
+  </label>
+  <button type="button" id="btnClear">Clear</button>
+  <div class="meta" id="status">Connecting…</div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Plot groups">
+  <button type="button" class="tab" role="tab" id="tab-overview" data-tab="overview" aria-selected="true">Overview</button>
+  <button type="button" class="tab" role="tab" id="tab-tracking" data-tab="tracking" aria-selected="false">Desired vs actual</button>
+  <button type="button" class="tab" role="tab" id="tab-errors" data-tab="errors" aria-selected="false">Errors + forces</button>
+</nav>
+
+<section class="tab-panel active" id="panel-overview" role="tabpanel" data-tab="overview">
+  <div class="plot-grid">
+    <div class="card" data-panel="traj">
+      <div class="card-head"><h2>Trajectory (world)</h2></div>
+      <div class="plot tall" id="plotTraj"></div>
+    </div>
+    <div class="card" data-panel="xte">
+      <div class="card-head"><h2>Cross-track error</h2></div>
+      <div class="plot tall" id="plotXte"></div>
+    </div>
+    <div class="card wide" data-panel="thrust">
+      <div class="card-head"><h2>Thrusters</h2></div>
+      <div class="plot" id="plotThrust"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab-panel" id="panel-tracking" role="tabpanel" data-tab="tracking" hidden>
+  <div class="plot-grid">
+    <div class="card" data-panel="surge">
+      <div class="card-head"><h2>Surge: desired vs actual</h2></div>
+      <div class="plot tall" id="plotSurge"></div>
+    </div>
+    <div class="card" data-panel="yaw">
+      <div class="card-head"><h2>Yaw: desired vs actual</h2></div>
+      <div class="plot tall" id="plotYaw"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab-panel" id="panel-errors" role="tabpanel" data-tab="errors" hidden>
+  <div class="plot-grid">
+    <div class="card" data-panel="surgeErr">
+      <div class="card-head"><h2>Surge: error + force X</h2></div>
+      <div class="plot tall" id="plotSurgeErr"></div>
+    </div>
+    <div class="card" data-panel="yawErr">
+      <div class="card-head"><h2>Yaw: error + moment N</h2></div>
+      <div class="plot tall" id="plotYawErr"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const LAYOUT = {
+    paper_bgcolor: "#1a2332", plot_bgcolor: "#121a24",
+    font: { color: "#e7ecf3", size: 11 },
+    margin: { t: 28, r: 48, b: 40, l: 52 },
+    legend: { orientation: "h", y: 1.12, font: { size: 10 } },
+    hovermode: "x unified",
+    xaxis: { gridcolor: "#243044" }, yaxis: { gridcolor: "#243044" },
+  };
+  const CFG = { responsive: true, displayModeBar: false };
+  const POLL_MS = 250;
+  const DRAW_MS = 250;
+  const TAB_PLOTS = {
+    overview: ["traj", "xte", "thrust"],
+    tracking: ["surge", "yaw"],
+    errors: ["surgeErr", "yawErr"],
+  };
+  const PLOT_IDS = {
+    traj: "plotTraj",
+    xte: "plotXte",
+    surge: "plotSurge",
+    surgeErr: "plotSurgeErr",
+    yaw: "plotYaw",
+    yawErr: "plotYawErr",
+    thrust: "plotThrust",
+  };
+
+  const state = {
+    samples: [],
+    ref: null,
+    seq: -1,
+    dirty: false,
+    drawing: false,
+    pollBusy: false,
+    lastDraw: 0,
+    err: "",
+    tab: "overview",
+  };
+
+  function setStatus(html) { document.getElementById("status").innerHTML = html; }
+
+  function angdiff(a, b) {
+    let d = a - b;
+    return ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  }
+  function unwrap(arr) {
+    if (!arr.length) return [];
+    const out = [arr[0]];
+    for (let i = 1; i < arr.length; i++) {
+      let d = arr[i] - arr[i - 1];
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      out.push(out[i - 1] + d);
+    }
+    return out;
+  }
+  function series(key) {
+    const t = [], y = [];
+    for (const s of state.samples) {
+      if (typeof s.t === "number" && typeof s[key] === "number" && Number.isFinite(s[key])) {
+        t.push(s.t); y.push(s[key]);
+      }
+    }
+    return { t, y };
+  }
+  function trimWindow() {
+    const win = Number(document.getElementById("windowS").value) || 60;
+    if (!state.samples.length) return;
+    const tMax = state.samples[state.samples.length - 1].t;
+    if (typeof tMax !== "number") return;
+    const tMin = tMax - win;
+    while (state.samples.length && (typeof state.samples[0].t !== "number" || state.samples[0].t < tMin)) {
+      state.samples.shift();
+    }
+  }
+
+  function layout(extra = {}) {
+    const out = Object.assign({}, LAYOUT, extra, {
+      xaxis: Object.assign({}, LAYOUT.xaxis, extra.xaxis || {}),
+      yaxis: Object.assign({}, LAYOUT.yaxis, extra.yaxis || {}),
+    });
+    if (extra.yaxis2) {
+      out.yaxis2 = Object.assign({ overlaying: "y", side: "right", showgrid: false, gridcolor: "#243044" }, extra.yaxis2);
+    }
+    return out;
+  }
+
+  function drawTraj() {
+    const tr = [];
+    if (state.ref) tr.push({ x: state.ref.x, y: state.ref.y, mode: "lines", name: "reference", line: { color: "#34d399", width: 2 } });
+    const xs = [], ys = [];
+    for (const s of state.samples) {
+      if (Number.isFinite(s.x) && Number.isFinite(s.y)) { xs.push(s.x); ys.push(s.y); }
+    }
+    if (xs.length) {
+      tr.push({ x: xs, y: ys, mode: "lines", name: "traversed", line: { color: "#3d9cf0", width: 1.5 } });
+      tr.push({ x: [xs[0]], y: [ys[0]], mode: "markers", name: "start", marker: { color: "#fbbf24", size: 8 } });
+      tr.push({ x: [xs[xs.length - 1]], y: [ys[ys.length - 1]], mode: "markers", name: "now", marker: { color: "#f87171", size: 8, symbol: "x" } });
+    }
+    Plotly.react("plotTraj", tr, layout({
+      xaxis: { title: "x [m]", scaleanchor: "y", scaleratio: 1, constrain: "domain" },
+      yaxis: { title: "y [m]", constrain: "domain" },
+      hovermode: "closest",
+    }), CFG);
+  }
+
+  function drawXte() {
+    const s = series("xte");
+    const abs = s.y.map(Math.abs);
+    const tr = [{ x: s.t, y: abs, name: "|XTE|", line: { color: "#f87171", width: 1.2 } }];
+    if (s.t.length > 1) {
+      tr.push({
+        x: [s.t[0], s.t[s.t.length - 1]], y: [0.1, 0.1], name: "target 0.1 m",
+        mode: "lines", line: { color: "#e7ecf3", dash: "dash", width: 1 },
+      });
+    }
+    Plotly.react("plotXte", tr, layout({ xaxis: { title: "t [s]" }, yaxis: { title: "|XTE| [m]" } }), CFG);
+  }
+
+  function drawSurge() {
+    const tr = [];
+    for (const [k, name, dash] of [["u_cmd", "U_d (ILOS)", "dash"], ["u_mpc", "U_MPC", "dot"], ["u_g", "U_g measured", undefined], ["u", "u body", undefined]]) {
+      const s = series(k);
+      if (s.t.length) tr.push({ x: s.t, y: s.y, name, line: { width: 1.2, dash } });
+    }
+    Plotly.react("plotSurge", tr, layout({ xaxis: { title: "t [s]" }, yaxis: { title: "m/s" } }), CFG);
+  }
+
+  function drawSurgeErr() {
+    const tr = [];
+    const eu_t = [], eu = [];
+    for (const s of state.samples) {
+      if (Number.isFinite(s.t) && Number.isFinite(s.u_cmd) && Number.isFinite(s.u_g)) {
+        eu_t.push(s.t); eu.push(s.u_cmd - s.u_g);
+      }
+    }
+    if (eu_t.length) tr.push({ x: eu_t, y: eu, name: "e_u = U_d−U_g", line: { color: "#3d9cf0", width: 1.2 } });
+    const xf = series("X");
+    const lay = { xaxis: { title: "t [s]" }, yaxis: { title: "speed err [m/s]" } };
+    if (xf.t.length) {
+      tr.push({ x: xf.t, y: xf.y, name: "X [N]", yaxis: "y2", line: { color: "#f87171", width: 1.1 } });
+      lay.yaxis2 = { title: "X [N]", color: "#f87171" };
+    }
+    Plotly.react("plotSurgeErr", tr, layout(lay), CFG);
+  }
+
+  function drawYaw() {
+    const tr = [];
+    const psi = [], psid = [], tt = [];
+    for (const s of state.samples) {
+      if (Number.isFinite(s.t) && Number.isFinite(s.psi)) {
+        tt.push(s.t); psi.push(s.psi);
+        psid.push(Number.isFinite(s.psi_d) ? s.psi_d : NaN);
+      }
+    }
+    if (tt.length && psid.some(Number.isFinite)) {
+      const psiU = unwrap(psi);
+      const psidU = unwrap(psid.map((v, i) => Number.isFinite(v) ? v : psi[i]));
+      const off = psiU[0] - psidU[0];
+      tr.push({ x: tt, y: psidU.map((v) => (v + off) * 180 / Math.PI), name: "ψ_d", line: { dash: "dash", width: 1.3 } });
+      tr.push({ x: tt, y: psiU.map((v) => v * 180 / Math.PI), name: "ψ", line: { width: 1.2 } });
+    } else if (tt.length) {
+      tr.push({ x: tt, y: psi.map((v) => v * 180 / Math.PI), name: "ψ", line: { width: 1.2 } });
+    }
+    Plotly.react("plotYaw", tr, layout({ xaxis: { title: "t [s]" }, yaxis: { title: "heading [deg]" } }), CFG);
+  }
+
+  function drawYawErr() {
+    const tr = [];
+    const et = [], ep = [];
+    for (const s of state.samples) {
+      if (Number.isFinite(s.t) && Number.isFinite(s.psi_d) && Number.isFinite(s.psi)) {
+        et.push(s.t); ep.push(angdiff(s.psi_d, s.psi) * 180 / Math.PI);
+      }
+    }
+    if (et.length) tr.push({ x: et, y: ep, name: "e_ψ [deg]", line: { color: "#3d9cf0", width: 1.2 } });
+    const nm = series("N");
+    const lay = { xaxis: { title: "t [s]" }, yaxis: { title: "heading err [deg]" } };
+    if (nm.t.length) {
+      tr.push({ x: nm.t, y: nm.y, name: "N [N·m]", yaxis: "y2", line: { color: "#f87171", width: 1.1 } });
+      lay.yaxis2 = { title: "N [N·m]", color: "#f87171" };
+    }
+    Plotly.react("plotYawErr", tr, layout(lay), CFG);
+  }
+
+  function drawThrust() {
+    const tr = [];
+    for (const [k, name] of [["thrust_l_N", "left"], ["thrust_r_N", "right"]]) {
+      const s = series(k);
+      if (s.t.length) tr.push({ x: s.t, y: s.y, name, line: { width: 1.2 } });
+    }
+    Plotly.react("plotThrust", tr, layout({ xaxis: { title: "t [s]" }, yaxis: { title: "thrust cmd" } }), CFG);
+  }
+
+  const DRAWERS = {
+    traj: drawTraj,
+    xte: drawXte,
+    surge: drawSurge,
+    surgeErr: drawSurgeErr,
+    yaw: drawYaw,
+    yawErr: drawYawErr,
+    thrust: drawThrust,
+  };
+
+  function updateStatusOnly() {
+    const n = state.samples.length;
+    const approach = n ? (state.samples[n - 1].approach || "") : "";
+    const tLast = n && typeof state.samples[n - 1].t === "number" ? state.samples[n - 1].t.toFixed(1) : "—";
+    const age = state.err ? `<span class='bad'>${state.err}</span>` : "<span class='ok'>polling</span>";
+    setStatus(`${age} · <strong>${approach || "waiting"}</strong> · samples ${n} · t=${tLast}s · tab ${state.tab}`);
+  }
+
+  function draw() {
+    if (typeof Plotly === "undefined") {
+      setStatus("<span class='bad'>Plotly missing — check /vendor/plotly-2.35.2.min.js</span>");
+      return;
+    }
+    if (state.drawing) return;
+    state.drawing = true;
+    try {
+      trimWindow();
+      updateStatusOnly();
+      const keys = TAB_PLOTS[state.tab] || TAB_PLOTS.overview;
+      for (const key of keys) {
+        const fn = DRAWERS[key];
+        if (fn) fn();
+      }
+    } finally {
+      state.drawing = false;
+      state.lastDraw = performance.now();
+      state.dirty = false;
+    }
+  }
+
+  function setTab(name) {
+    if (!TAB_PLOTS[name]) return;
+    state.tab = name;
+    document.querySelectorAll(".tab").forEach((btn) => {
+      const on = btn.dataset.tab === name;
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".tab-panel").forEach((panel) => {
+      const on = panel.dataset.tab === name;
+      panel.classList.toggle("active", on);
+      panel.hidden = !on;
+    });
+    state.dirty = true;
+    requestAnimationFrame(() => {
+      draw();
+      for (const key of (TAB_PLOTS[name] || [])) {
+        const id = PLOT_IDS[key];
+        if (!id) continue;
+        try { Plotly.Plots.resize(id); } catch {}
+      }
+    });
+  }
+
+  async function poll() {
+    if (state.pollBusy) return;
+    state.pollBusy = true;
+    try {
+      const r = await fetch("/api/history", { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      state.err = "";
+      if (j.seq !== state.seq) {
+        state.seq = j.seq;
+        state.samples = Array.isArray(j.samples) ? j.samples.slice() : [];
+        state.ref = j.ref || null;
+        state.dirty = true;
+      }
+    } catch (e) {
+      state.err = "poll failed — is live_bridge running?";
+      state.dirty = true;
+    } finally {
+      state.pollBusy = false;
+    }
+  }
+
+  document.getElementById("btnClear").onclick = () => { state.samples = []; state.dirty = true; };
+  document.getElementById("windowS").onchange = () => { state.dirty = true; };
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => setTab(btn.dataset.tab));
+  });
+
+  if (typeof Plotly === "undefined") {
+    setStatus("<span class='bad'>Plotly failed to load</span>");
+  } else {
+    setStatus("<span class='ok'>polling</span> — waiting for /molo_mpc/telemetry");
+    setInterval(poll, POLL_MS);
+    setInterval(() => {
+      if (!state.dirty || state.drawing) return;
+      if (performance.now() - state.lastDraw < DRAW_MS) return;
+      draw();
+    }, 50);
+    poll();
+  }
+})();
+</script>
+</body>
+</html>

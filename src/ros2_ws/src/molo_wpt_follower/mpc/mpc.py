@@ -327,8 +327,8 @@ class MpcFollowerNode(Node):
 
         self._publish_thrust(thrust)
 
+        t = self.get_clock().now().nanoseconds * 1e-9 - self._t0 if self._t0 is not None else 0.0
         if self._log_file:
-            t = self.get_clock().now().nanoseconds * 1e-9 - self._t0
             self._log_file.write(
                 f"{t:.4f},{self._x:.5f},{self._y:.5f},{self._psi:.5f},"
                 f"{self._u:.4f},{self._v:.4f},{self._r:.4f},{xte:.5f},"
@@ -337,6 +337,27 @@ class MpcFollowerNode(Node):
                 f"{thrust[0]:.2f},{thrust[1]:.2f}\n"
             )
             self._log_file.flush()
+
+        self.viz.publish_telemetry(
+            t=t,
+            x=self._x,
+            y=self._y,
+            psi=self._psi,
+            u=self._u,
+            v=self._v,
+            r=self._r,
+            xte=xte,
+            u_cmd=u_cmd,
+            r_ref=r_ref,
+            v_ref=v_ref,
+            kappa=kappa,
+            approach=app,
+            thrust_l_n=float(thrust[0]),
+            thrust_r_n=float(thrust[1]),
+            u_mpc_ref=u_mpc_ref,
+            v_mpc_ref=v_mpc_ref,
+            r_mpc_ref=r_mpc_ref,
+        )
 
         self.viz.publish_pose(self._x, self._y, self._psi)
         self.viz.publish_xte(xte)
