@@ -62,6 +62,13 @@ def _launch_setup(context, *args, **kwargs):
                 output="screen",
             ),
             Node(
+                package="blueboat_nav2",
+                executable="virtual_obstacles.py",
+                name="virtual_obstacles",
+                output="screen",
+                parameters=[configured_params],
+            ),
+            Node(
                 package="nav2_planner",
                 executable="planner_server",
                 name="planner_server",

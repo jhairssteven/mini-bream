@@ -75,6 +75,12 @@ A new `/goal_pose` always plans immediately, even if the previous path was clear
 
 `/tf` arrives at a few hundred hertz. Goal, timer, action, and service callbacks sit on their own callback group, with a two-thread executor, so that stream does not delay a plan result.
 
+## Virtual obstacles
+
+RViz **Publish Point** (`/clicked_point`, Fixed Frame `map`) drops a filled circle onto the costmap. The default radius is `radius_m` (0.5 m). The node republishes `/virtual_obstacles` (PointCloud2, frame `map`) at 2 Hz. The obstacle layer lists that topic as a second source that marks and does not clear, so `/scan` from the real lidar is unchanged. `expected_update_rate: 0` on that source means planning continues when nothing is publishing.
+
+Publish `std_msgs/Empty` on `/virtual_obstacles/clear` to drop every circle. The next lidar sweep then erases the cells. A circle only forces a new plan once it lies inside `validity_horizon_m` of the boat.
+
 ## Parameters
 
 - `config/nav2_blueboat_sim.yaml` — simulation

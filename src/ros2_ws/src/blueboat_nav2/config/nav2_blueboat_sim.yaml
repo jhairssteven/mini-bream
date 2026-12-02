@@ -38,6 +38,17 @@ pointcloud_to_laserscan:
     range_max: 55.0
     use_inf: true
 
+virtual_obstacles:
+  ros__parameters:
+    clicked_topic: /clicked_point
+    cloud_topic: /virtual_obstacles
+    clear_topic: /virtual_obstacles/clear
+    global_frame: map
+    radius_m: 0.5
+    point_spacing_m: 0.15
+    point_z_m: 1.0
+    publish_hz: 2.0
+
 planner_server:
   ros__parameters:
     expected_planner_frequency: 1.0
@@ -92,7 +103,8 @@ global_costmap:
         enabled: true
         footprint_clearing_enabled: true
         combination_method: 1
-        observation_sources: scan
+        # scan is the real (or Gazebo) lidar. virtual only marks.
+        observation_sources: scan virtual
         scan:
           topic: /scan
           sensor_frame: ""
@@ -108,6 +120,18 @@ global_costmap:
           raytrace_min_range: 0.0
           obstacle_max_range: 54.0
           obstacle_min_range: 0.8
+        virtual:
+          topic: /virtual_obstacles
+          sensor_frame: ""
+          data_type: "PointCloud2"
+          clearing: false
+          marking: true
+          observation_persistence: 0.0
+          expected_update_rate: 0.0
+          max_obstacle_height: 3.0
+          min_obstacle_height: 0.0
+          obstacle_max_range: 80.0
+          obstacle_min_range: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         # Same policy as real: ≥ circumscribed radius (~0.76 m) + small margin.

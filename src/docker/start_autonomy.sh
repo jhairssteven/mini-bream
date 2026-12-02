@@ -11,7 +11,9 @@ cd /workspace/ros2_ws
 # ros2_ws is bind-mounted from the host; git often stores .py without +x.
 # blueboat_nav2 uses install(PROGRAMS) and we use --symlink-install, so the
 # install/ entry is a symlink — ROS launch requires the target to be executable.
-chmod +x src/blueboat_nav2/blueboat_nav2/goal_path_planner.py 2>/dev/null || true
+chmod +x src/blueboat_nav2/blueboat_nav2/goal_path_planner.py \
+  src/blueboat_nav2/blueboat_nav2/scan_stamp_sync.py \
+  src/blueboat_nav2/blueboat_nav2/virtual_obstacles.py 2>/dev/null || true
 
 # Clean stale cmake python symlink state (volume-mounted workspaces).
 rm -rf build/blueboat_nav2 install/blueboat_nav2
