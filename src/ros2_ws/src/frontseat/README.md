@@ -30,7 +30,7 @@ rel_pos_heading
     ublox_gps_rover           /dev/ttyACM1  →  /fix/rover, /navrelposned
     static_tf_broadcaster     config/tf/blueboat_extrinsics.yaml
     rel_pos_heading           center fix + raw / low-pass heading
-    heading_ekf               nav heading
+    heading_ekf               idle while ekf.enabled is false
     gps_map_odom              /odom and map → base_link
 ```
 
@@ -54,7 +54,7 @@ Commands are best-effort, depth 1. While `/joystick/armed` is true and a joystic
 
 ## Moving-base RTK
 
-`launch/rel_pos_heading.launch.py` is the pose stack. Current filter flags are in `config/heading/filtering.yaml`: low-pass on (`alpha: 0.25`) and EKF on, so `heading_ekf` owns the heading the rest of the boat uses.
+`launch/rel_pos_heading.launch.py` is the pose stack. Current filter flags are in `config/heading/filtering.yaml`: low-pass on (`alpha: 0.25`) and EKF off, so the low-pass yaw is the heading the rest of the boat uses.
 
 ### Receivers
 
@@ -89,11 +89,13 @@ Subscribes to `/navrelposned`, `/fix/rover`, and `/fix/base`.
 - With `low_pass.enabled: true`, also publishes the filtered yaw on `/baseline/heading/lfp` and `/baseline/heading/marker/lfp`.
 - Averages the two fixes and publishes the center at 8 Hz. The launch remaps `/fix/center` to `/sensors/gps/gps/fix`.
 
+With `ekf.enabled: false` and `low_pass.enabled: true`, this node publishes that low-pass yaw as the nav heading. The launch remaps `/baseline/heading` to `/sensors/imu/imu/data` and `/baseline/heading/deg` to `/heading/deg`. `gps_map_odom` copies that yaw into `/odom`.
+
 With `ekf.enabled: true` this node does not publish the nav heading. That avoids two publishers on the same topic.
 
 ### `heading_ekf`
 
-Fuses `/baseline/heading/raw` with gyro Z on `/zed/zed/imu/data` and publishes at 50 Hz. The launch remaps its outputs:
+Off in `filtering.yaml` (`ekf.enabled: false`). The node stays in the launch and does not advertise the nav topics. When enabled, it fuses `/baseline/heading/raw` with gyro Z on `/zed/zed/imu/data` and publishes at 50 Hz. The launch remaps its outputs:
 
 | Node topic | Remapped topic | Content |
 |------------|----------------|---------|

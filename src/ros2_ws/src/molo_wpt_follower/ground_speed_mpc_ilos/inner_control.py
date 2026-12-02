@@ -280,16 +280,31 @@ class Allocator:
     t_min: float = -100.0
     t_max: float = 100.0
     surge_priority: bool = True
-    # Only enforce no-reverse when |X| is large enough; below this, allow
-    # full yaw (otherwise path following starves at low surge).
+    # While allow_reverse is left unset, no-reverse arms only above this
+    # force. A moving boat at cruise is well below it, so that default still
+    # lets one thruster back. Pass allow_reverse=False to keep both motors
+    # the same sign at any surge.
     surge_priority_x_min: float = 40.0
 
-    def allocate(self, x_force: float, n_moment: float) -> Tuple[float, float]:
+    def allocate(
+        self,
+        x_force: float,
+        n_moment: float,
+        allow_reverse: bool | None = None,
+    ) -> Tuple[float, float]:
         b = max(self.thruster_sep_m, 1e-3)
         x_force = float(x_force)
         n_moment = float(n_moment)
 
-        if self.surge_priority and abs(x_force) >= self.surge_priority_x_min:
+        # allow_reverse False: tracking. Never back one motor, even at the
+        # small surge of a 0.3 m/s cruise.
+        # allow_reverse True: yaw in place. Opposite motors are allowed until
+        # surge itself is large (surge_priority_x_min).
+        # allow_reverse None: historical gate, used by the unit check.
+        block_reverse = self.surge_priority and (
+            allow_reverse is False or abs(x_force) >= self.surge_priority_x_min
+        )
+        if block_reverse:
             # |N| <= B/2 * |X|  ⇒  min(T_L, T_R) keeps sign of X
             n_lim = 0.5 * b * abs(x_force)
             n_moment = float(np.clip(n_moment, -n_lim, n_lim))
@@ -299,6 +314,31 @@ class Allocator:
         t_l = float(np.clip(t_l, self.t_min, self.t_max))
         t_r = float(np.clip(t_r, self.t_min, self.t_max))
         return t_l, t_r
+
+
+def commanded_surge_speed(
+    u_hint: float,
+    head_err: float,
+    *,
+    u_min: float,
+    u_max: float,
+    u_floor: float,
+    angle_fast: float,
+    angle_slow: float,
+    min_scale: float,
+) -> tuple[float, bool]:
+    """Return ``(u_d, allow_reverse)``.
+
+    A small heading error keeps the cruise floor and both thrusters the same
+    sign, so a straight track does not hunt. Once ``|head_err|`` reaches
+    ``angle_slow``, speed drops to ``u_min`` and one thruster may reverse.
+    That is the yaw-about-z case: the hull can spin instead of carving.
+    """
+    if abs(float(head_err)) >= float(angle_slow):
+        return float(np.clip(u_min, 0.0, u_max)), True
+    scale = speed_scale_from_heading(head_err, angle_fast, angle_slow, min_scale)
+    u_lo = min(float(u_floor), float(u_max))
+    return float(np.clip(u_hint * scale, u_lo, u_max)), False
 
 
 def speed_scale_from_heading(

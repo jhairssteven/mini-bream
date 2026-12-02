@@ -1,6 +1,6 @@
 # Heading filters (moving-base RTK)
 
-Dual-antenna u-blox **NAV-RELPOSNED** provides raw yaw at ~8 Hz. Optional **low-pass** and **EKF** filters run in parallel for comparison and nav output. Configuration lives in `filtering.yaml`.
+Dual-antenna u-blox **NAV-RELPOSNED** provides raw yaw at ~8 Hz. The **low-pass** of that yaw is the nav heading. The EKF is off and is not in this path. Configuration lives in `filtering.yaml`.
 
 ## Architecture
 
@@ -9,35 +9,26 @@ flowchart TB
     subgraph Pi["Pi frontseat"]
         UBLOX["ublox_gps_rover NAV-RELPOSNED9"]
         REL["rel_pos_heading"]
-        EKF["heading_ekf"]
         MAP["gps_map_odom"]
 
         UBLOX -->|"navrelposned"| REL
-        REL -->|"heading raw"| RAW_OUT["raw topics"]
-        REL -->|"heading lfp"| LPF_OUT["lpf topics"]
+        REL -->|"raw yaw"| RAW_OUT["raw topics, comparison"]
+        REL -->|"low-pass yaw"| LPF_OUT["lpf topics, comparison"]
+        REL -->|"same low-pass yaw"| NAV_IMU["nav IMU topic"]
         REL -->|"heading markers"| MARKERS["RViz markers"]
 
-        RAW_OUT --> EKF
-        EKF -->|"baseline heading"| NAV_IMU["wamv IMU topic nav stack"]
-
-        RAW_OUT --> MAP
+        NAV_IMU --> MAP
         MAP -->|"odom and map TF"| ODOM["odom and map to base_link"]
-
-        REL -.->|"if ekf disabled"| NAV_IMU
-    end
-
-    subgraph Jetson["Jetson ZED"]
-        ZED["zed IMU ~100 Hz"]
     end
 
     subgraph GS["Ground station RViz"]
         RVIZ["heading_compare.rviz fixed frame map"]
     end
 
-    ZED -.->|"DDS"| EKF
     ODOM -.->|"DDS"| RVIZ
     MARKERS -.->|"DDS"| RVIZ
-    NAV_IMU -.->|"DDS"| NAV["ILOS MPC planners"]
+    NAV_IMU -.->|"DDS"| NAV["IMU subscribers"]
+    ODOM -.->|"DDS"| NAV2["Nav2 and odom followers"]
 ```
 
 > **Preview note:** Mermaid in Cursor/VS Code can choke on `/`, `*`, or `→` inside node shapes. This diagram uses plain quoted labels. View on GitHub for the richest rendering.
@@ -47,11 +38,11 @@ flowchart TB
 | Topic | Publisher | Consumer(s) | Content |
 |-------|-----------|-------------|---------|
 | `/navrelposned` | `ublox_gps_rover` | `rel_pos_heading` | Raw u-blox relative position + heading |
-| `/baseline/heading/raw` | `rel_pos_heading` | `heading_ekf`, RViz | NAV-RELPOSNED yaw (ENU) |
-| `/baseline/heading/lfp` | `rel_pos_heading` | RViz | Low-pass yaw |
-| `/baseline/heading` | `heading_ekf` *or* `rel_pos_heading` | → `/sensors/imu/imu/data` | **Nav-stack heading** |
-| `/heading/deg` | `heading_ekf` | debug | EKF yaw (degrees) |
-| `/baseline/heading/marker/{raw,lfp,ekf}` | `rel_pos_heading`, `heading_ekf` | RViz | Body-frame comparison arrows |
+| `/baseline/heading/raw` | `rel_pos_heading` | RViz | NAV-RELPOSNED yaw (ENU), comparison only |
+| `/baseline/heading/lfp` | `rel_pos_heading` | RViz | Same low-pass yaw, comparison topic |
+| `/baseline/heading` | `rel_pos_heading` | → `/sensors/imu/imu/data` | **Nav heading: low-pass yaw** |
+| `/heading/deg` | `rel_pos_heading` | debug | Same low-pass yaw, in degrees |
+| `/baseline/heading/marker/{raw,lfp}` | `rel_pos_heading` | RViz | Body-frame comparison arrows |
 | `/odom`, `map`→`base_link` | `gps_map_odom` | RViz, Nav2, loggers | Position + **definitive** yaw in `map` |
 
 \*Launch remaps `/baseline/heading` → `/sensors/imu/imu/data` in `rel_pos_heading.launch.py`.
@@ -86,7 +77,7 @@ low_pass:
   enabled: true
   alpha: 0.25          # LPF step size (see math below)
 ekf:
-  enabled: true        # false → rel_pos_heading owns /baseline/heading
+  enabled: false       # false → low-pass (or raw) owns /baseline/heading
   process_noise_var: 0.0001
   max_variance_rad2: 0.005
   gps_variance_scale: 0.02

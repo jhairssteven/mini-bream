@@ -54,7 +54,7 @@ from inner_control import (  # noqa: E402
     YawPD,
     angdiff,
     platform_thrust_commands,
-    speed_scale_from_heading,
+    commanded_surge_speed,
 )
 from mpc import build_mission_path  # noqa: E402
 from path_activation import PathActivationManager  # noqa: E402
@@ -379,26 +379,22 @@ class GsMpcIlosFollowerNode(Node):
             lookahead = self._ilos.lookahead_xy(self._x, self._y)
 
         head_err = angdiff(psi_d, self._psi)
-        # Heading scale reduces speed in large turns, but keep a real cruise
-        # floor (not crawl) so the surge loop does not chatter around ~0.
-        u_floor = cruise * self._u_d_floor_frac
-        u_d = float(
-            np.clip(
-                u_hint
-                * speed_scale_from_heading(
-                    head_err,
-                    self._angle_fast,
-                    self._angle_slow,
-                    self._min_speed_scale,
-                ),
-                u_floor,
-                self._u_max,
-            )
+        # Cruise floor while the bow is near the path. At angle_slow, drop to
+        # u_min and allow one motor to reverse so the boat can yaw about z.
+        u_d, allow_reverse = commanded_surge_speed(
+            u_hint,
+            head_err,
+            u_min=self._u_min,
+            u_max=self._u_max,
+            u_floor=cruise * self._u_d_floor_frac,
+            angle_fast=self._angle_fast,
+            angle_slow=self._angle_slow,
+            min_scale=self._min_speed_scale,
         )
 
         x_force = self._surge.step(u_d, u_g_meas, self._dt)
         n_moment = self._yaw.step(psi_d, self._psi, self._r)
-        t_l, t_r = self._alloc.allocate(x_force, n_moment)
+        t_l, t_r = self._alloc.allocate(x_force, n_moment, allow_reverse=allow_reverse)
         force_l, force_r = self._publish_thrust(t_l, t_r)
 
         # XTE vs global path (scoring / evaluate_mpc): always use geometric
