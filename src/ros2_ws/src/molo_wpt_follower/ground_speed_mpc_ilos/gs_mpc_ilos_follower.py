@@ -52,9 +52,9 @@ from inner_control import (  # noqa: E402
     SurgePI,
     ThrusterMap,
     YawPD,
-    angdiff,
     platform_thrust_commands,
-    commanded_surge_speed,
+    speed_from_surge_force,
+    x_max_for_moment,
 )
 from mpc import build_mission_path  # noqa: E402
 from path_activation import PathActivationManager  # noqa: E402
@@ -75,6 +75,11 @@ class GsMpcIlosFollowerNode(Node):
         topics = config.get("topics", {})
 
         mpc_cfg = config.get("gs_mpc", {})
+        plant = config.get("plant", {})
+        alloc_cfg = config.get("allocation", {})
+        self._damp_surge = float(plant.get("damp_surge", 25.0))
+        self._damp_surge_quad = float(plant.get("damp_surge_quad", 40.0))
+        self._damp_yaw = float(plant.get("damp_yaw", 80.0))
         self._mpc = GroundSpeedMPC(
             GroundSpeedMpcConfig(
                 horizon=int(mpc_cfg.get("horizon", 12)),
@@ -94,6 +99,11 @@ class GsMpcIlosFollowerNode(Node):
                 boat_radius_m=float(mpc_cfg.get("boat_radius_m", 0.6)),
                 margin_m=float(mpc_cfg.get("margin_m", 0.8)),
                 max_iter=int(mpc_cfg.get("max_iter", 40)),
+                thruster_sep_m=float(alloc_cfg.get("thruster_sep_m", plant.get("thruster_sep_m", 0.59))),
+                t_max=float(alloc_cfg.get("t_max", plant.get("t_max", 100.0))),
+                damp_surge=self._damp_surge,
+                damp_surge_quad=self._damp_surge_quad,
+                damp_yaw=self._damp_yaw,
             )
         )
         self._mpc_ref_ahead = int(mpc_cfg.get("ref_ahead_points", 48))
@@ -129,7 +139,6 @@ class GsMpcIlosFollowerNode(Node):
             kd=float(yaw_cfg.get("kd", 12.0)),
             n_max=float(yaw_cfg.get("n_max", 50.0)),
         )
-        alloc_cfg = config.get("allocation", {})
         t_max = float(alloc_cfg.get("t_max", 100.0))
         self._alloc = Allocator(
             thruster_sep_m=float(alloc_cfg.get("thruster_sep_m", 0.59)),
@@ -138,12 +147,6 @@ class GsMpcIlosFollowerNode(Node):
             surge_priority=bool(alloc_cfg.get("surge_priority", True)),
             surge_priority_x_min=float(alloc_cfg.get("surge_priority_x_min", 40.0)),
         )
-        speed_cfg = config.get("speed", {})
-        self._angle_fast = float(speed_cfg.get("angle_threshold_fast_rad", 0.15))
-        self._angle_slow = float(speed_cfg.get("angle_threshold_slow_rad", 0.6))
-        self._min_speed_scale = float(speed_cfg.get("min_speed_scale", 0.35))
-        # Never crawl at MPC u_min — that + aggressive PI caused fwd/back chatter.
-        self._u_d_floor_frac = float(speed_cfg.get("u_d_floor_frac_of_cruise", 0.7))
         fmap = config.get("thruster_map", {})
         self._fmap = ThrusterMap(
             t_max=float(fmap.get("t_max", t_max)),
@@ -373,28 +376,18 @@ class GsMpcIlosFollowerNode(Node):
                 u_g_meas = self._u_g * math.cos(self._chi - self._psi)
             else:
                 u_g_meas = self._u
-            cruise = float(self.cfg.get("path", {}).get("cruise_speed_mps", 0.3))
-            u_hint = max(u_mpc, cruise * self._u_d_floor_frac)
-            psi_d, _ = self._ilos.update(self._x, self._y, self._dt, u_hint)
+            psi_d, _ = self._ilos.update(self._x, self._y, self._dt, u_mpc)
             lookahead = self._ilos.lookahead_xy(self._x, self._y)
 
-        head_err = angdiff(psi_d, self._psi)
-        # Cruise floor while the bow is near the path. At angle_slow, drop to
-        # u_min and allow one motor to reverse so the boat can yaw about z.
-        u_d, allow_reverse = commanded_surge_speed(
-            u_hint,
-            head_err,
-            u_min=self._u_min,
-            u_max=self._u_max,
-            u_floor=cruise * self._u_d_floor_frac,
-            angle_fast=self._angle_fast,
-            angle_slow=self._angle_slow,
-            min_scale=self._min_speed_scale,
-        )
+        # Yaw moment first. The fastest surge that still supplies it is the
+        # thruster diamond; the speed command is the slower of that and U_MPC.
+        n_moment = self._yaw.step(psi_d, self._psi, self._r)
+        x_cap = x_max_for_moment(n_moment, self._alloc.t_max, self._alloc.thruster_sep_m)
+        u_cap = speed_from_surge_force(x_cap, self._damp_surge, self._damp_surge_quad)
+        u_d = float(min(max(u_mpc, 0.0), u_cap, self._u_max))
 
         x_force = self._surge.step(u_d, u_g_meas, self._dt)
-        n_moment = self._yaw.step(psi_d, self._psi, self._r)
-        t_l, t_r = self._alloc.allocate(x_force, n_moment, allow_reverse=allow_reverse)
+        t_l, t_r = self._alloc.allocate(x_force, n_moment)
         force_l, force_r = self._publish_thrust(t_l, t_r)
 
         # XTE vs global path (scoring / evaluate_mpc): always use geometric

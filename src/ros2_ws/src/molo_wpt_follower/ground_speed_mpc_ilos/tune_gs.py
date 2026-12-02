@@ -81,15 +81,11 @@ BOUND_INNER: List[Tuple[str, float, float, bool]] = [
     ("yaw_kp", 20.0, 60.0, False),
     ("yaw_kd", 6.0, 20.0, False),
     ("yaw_nmax", 30.0, 55.0, False),
-    ("u_d_floor", 0.65, 0.90, False),
 ]
 BOUND_ILOS: List[Tuple[str, float, float, bool]] = [
     ("ilos_delta", 1.2, 2.4, False),
     ("ilos_sigma", 0.0, 0.18, False),
     ("ilos_ei_lim", 1.5, 4.0, False),
-    ("angle_fast", 0.10, 0.25, False),
-    ("angle_slow", 0.45, 0.80, False),
-    ("min_speed_scale", 0.35, 0.60, False),
 ]
 BOUND_MPC: List[Tuple[str, float, float, bool]] = [
     ("horizon", 10, 16, True),
@@ -114,15 +110,11 @@ SEED_INNER = {
     "yaw_kp": 35.0,
     "yaw_kd": 12.0,
     "yaw_nmax": 50.0,
-    "u_d_floor": 0.75,
 }
 SEED_ILOS = {
     "ilos_delta": 1.8,
     "ilos_sigma": 0.06,
     "ilos_ei_lim": 2.5,
-    "angle_fast": 0.15,
-    "angle_slow": 0.60,
-    "min_speed_scale": 0.40,
 }
 SEED_MPC = {
     "horizon": 12,
@@ -210,9 +202,6 @@ def sample_coarse(bounds, n: int, seed_params: Dict[str, Any], rng: np.random.Ge
         for (name, lo, hi, is_int), u in zip(bounds, row):
             v = lo + float(u) * (hi - lo)
             p[name] = int(round(v)) if is_int else float(v)
-        # keep angle_fast < angle_slow when both present
-        if "angle_fast" in p and "angle_slow" in p:
-            p["angle_fast"] = min(p["angle_fast"], p["angle_slow"] - 0.05)
         samples.append(p)
     return samples
 
@@ -262,15 +251,6 @@ def apply_params(cfg: dict, p: Dict[str, Any]) -> dict:
     if "yaw_nmax" in p:
         yaw["n_max"] = p["yaw_nmax"]
 
-    speed = c.setdefault("speed", {})
-    if "u_d_floor" in p:
-        speed["u_d_floor_frac_of_cruise"] = p["u_d_floor"]
-    if "angle_fast" in p and "angle_slow" in p:
-        speed["angle_threshold_fast_rad"] = min(p["angle_fast"], p["angle_slow"] - 0.05)
-        speed["angle_threshold_slow_rad"] = p["angle_slow"]
-    if "min_speed_scale" in p:
-        speed["min_speed_scale"] = p["min_speed_scale"]
-
     ilos = c.setdefault("ilos", {})
     if "ilos_delta" in p:
         ilos["delta_m"] = p["ilos_delta"]
@@ -317,8 +297,8 @@ def extract_overlay(cfg: dict, keys: Sequence[str], phase: str, meta: dict) -> d
     return out
 
 
-INNER_KEYS = ("path", "surge_pi", "yaw_pd", "speed")
-ILOS_KEYS = ("ilos", "speed")
+INNER_KEYS = ("path", "surge_pi", "yaw_pd")
+ILOS_KEYS = ("ilos",)
 MPC_KEYS = ("gs_mpc",)
 ALL_KEYS = ("path", "surge_pi", "yaw_pd", "speed", "ilos", "gs_mpc")
 
@@ -530,8 +510,6 @@ def run_local(
         for i, (_, lo, hi, _) in enumerate(bounds):
             x_prop[i] = float(np.clip(x_prop[i], lo, hi))
         p = x_to_params(bounds, x_prop)
-        if "angle_fast" in p and "angle_slow" in p:
-            p["angle_fast"] = min(p["angle_fast"], p["angle_slow"] - 0.05)
 
         res = ev.evaluate(p, stage="local")
         if res["valid"] and res["objective"] < best_obj - 1e-4:

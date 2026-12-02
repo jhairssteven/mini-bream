@@ -87,9 +87,9 @@ allocation:
   thruster_sep_m: 0.59
   t_max: 100.0                 # Gazebo / T200 max_thrust_cmd
   t_min: -100.0
-  surge_priority: true   # never reverse a thruster against surge intent
-  # Arm only under hard surge. Cruise X≈8–12 N; a low threshold (1.5–5)
-  # zeros one thruster via |N|≤B/2|X| and kills heading tracking.
+  # Diamond |N| <= B*(T_max - |X|/2) keeps the yaw moment and lowers surge.
+  # surge_priority_* is unused; left so older overlays still parse.
+  surge_priority: true
   surge_priority_x_min: 40.0
 
 # f^{-1} (n_db / c1) → normalized [-1, 1] on /thrusters/*/thrust_cmd.
@@ -99,12 +99,6 @@ thruster_map:
   n_db: 0.02
   c1: 100.0
   c2: 0.0
-
-speed:
-  angle_threshold_fast_rad: 0.15
-  angle_threshold_slow_rad: 0.60
-  min_speed_scale: 0.40
-  u_d_floor_frac_of_cruise: 0.75
 
 topics:
   ref_path: /molo_mpc/ref_path

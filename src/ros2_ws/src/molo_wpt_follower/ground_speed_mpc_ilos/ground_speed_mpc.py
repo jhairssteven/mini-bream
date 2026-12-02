@@ -20,6 +20,8 @@ from typing import List, Optional, Sequence, Tuple
 import numpy as np
 from scipy.optimize import minimize
 
+from inner_control import speed_from_surge_force, surge_force_from_speed, yaw_rate_room
+
 
 def _point_to_segment_distance(
     px: float, py: float, ax: float, ay: float, bx: float, by: float
@@ -60,6 +62,13 @@ class GroundSpeedMpcConfig:
     boat_radius_m: float = 0.6
     margin_m: float = 0.8
     max_iter: int = 40
+    # Thruster diamond. Steady maps from the BlueBoat hydro model:
+    # X = Xu*U + Xuu*U|U|, N = Nr*r. |N| <= B*(T_max - |X|/2).
+    thruster_sep_m: float = 0.59
+    t_max: float = 100.0
+    damp_surge: float = 25.0
+    damp_surge_quad: float = 40.0
+    damp_yaw: float = 80.0
 
 
 @dataclass
@@ -103,15 +112,23 @@ class GroundSpeedMPC:
         if ref.ndim != 2 or ref.shape[0] < 2:
             return self._fallback(x0, y0, psi0, u_nom)
 
-        u0 = (
-            np.full(n, u_nom)
-            if self._u_prev is None
-            else np.clip(self._u_prev, cfg.u_min, cfg.u_max)
-        )
-        r0 = np.zeros(n) if self._r_prev is None else np.clip(self._r_prev, -cfg.r_max, cfg.r_max)
+        u0 = np.full(n, u_nom) if self._u_prev is None else np.asarray(self._u_prev, dtype=float)
+        r0 = np.zeros(n) if self._r_prev is None else np.asarray(self._r_prev, dtype=float)
+        if u0.shape[0] != n:
+            u0 = np.full(n, u_nom)
+            r0 = np.zeros(n)
+        u0, r0 = self._project_diamond(u0, r0)
         z0 = np.concatenate([u0, r0])
 
         bounds = [(cfg.u_min, cfg.u_max)] * n + [(-cfg.r_max, cfg.r_max)] * n
+
+        def diamond_margin(z: np.ndarray) -> np.ndarray:
+            """>= 0 when |Nr*r| fits beside the drag force of U."""
+            u, r = unpack(z)
+            x = surge_force_from_speed(u, cfg.damp_surge, cfg.damp_surge_quad)
+            n_room = cfg.thruster_sep_m * (cfg.t_max - 0.5 * x)
+            yaw = cfg.damp_yaw
+            return np.concatenate([n_room - yaw * r, n_room + yaw * r])
 
         def unpack(z: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
             return z[:n], z[n:]
@@ -168,6 +185,7 @@ class GroundSpeedMPC:
                 z0,
                 method="SLSQP",
                 bounds=bounds,
+                constraints={"type": "ineq", "fun": diamond_margin},
                 options={"maxiter": cfg.max_iter, "ftol": 1e-4, "disp": False},
             )
             z_opt = res.x if res.success else z0
@@ -178,7 +196,7 @@ class GroundSpeedMPC:
             success = False
             cost = float("inf")
 
-        u, r = unpack(z_opt)
+        u, r = self._project_diamond(*unpack(z_opt))
         xs, ys, ps = predict(u, r)
         sol = MpcSolution(
             path_xy=np.column_stack([xs, ys]),
@@ -194,12 +212,31 @@ class GroundSpeedMPC:
         self._last = sol
         return sol
 
+    def _project_diamond(self, u: np.ndarray, r: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Clip each (U, r) onto the box and the thruster diamond."""
+        cfg = self.cfg
+        u_drag_max = speed_from_surge_force(2.0 * cfg.t_max, cfg.damp_surge, cfg.damp_surge_quad)
+        u_hi = min(cfg.u_max, u_drag_max) if u_drag_max > cfg.u_min else cfg.u_max
+        u = np.clip(np.asarray(u, dtype=float), cfg.u_min, u_hi)
+        r = np.asarray(r, dtype=float).copy()
+        for k in range(u.shape[0]):
+            r_lim = yaw_rate_room(
+                float(u[k]),
+                r_max=cfg.r_max,
+                t_max=cfg.t_max,
+                sep_m=cfg.thruster_sep_m,
+                lin=cfg.damp_surge,
+                quad=cfg.damp_surge_quad,
+                yaw_damp=cfg.damp_yaw,
+            )
+            r[k] = float(np.clip(r[k], -r_lim, r_lim))
+        return u, r
+
     def _fallback(self, x0: float, y0: float, psi0: float, u_nom: float) -> MpcSolution:
         cfg = self.cfg
         n = cfg.horizon
         dt = cfg.dt
-        u = np.full(n, float(np.clip(u_nom, cfg.u_min, cfg.u_max)))
-        r = np.zeros(n)
+        u, r = self._project_diamond(np.full(n, u_nom), np.zeros(n))
         xs = np.empty(n + 1)
         ys = np.empty(n + 1)
         ps = np.empty(n + 1)

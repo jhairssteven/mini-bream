@@ -6,6 +6,13 @@ platform:
 
 frame_id: map
 
+# Nominal copy of the sim hydro map. Replace with the identified real-boat fit:
+# X = damp_surge*U + damp_surge_quad*U|U|,  N = damp_yaw*r.
+plant:
+  damp_surge: 25.0
+  damp_surge_quad: 40.0
+  damp_yaw: 80.0
+
 topics:
   gps: /sensors/gps/gps/fix
   imu: /sensors/imu/imu/data

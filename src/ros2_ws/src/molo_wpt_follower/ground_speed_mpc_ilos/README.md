@@ -48,37 +48,11 @@ gs_base.yaml
 Package-local code: `ground_speed_mpc.py`, `inner_control.py`, `gs_mpc_ilos_follower.py`.  
 Shared: `mpc.build_mission_path`, `path_activation`, `viz`, `algorithms` geometry helpers.
 
-### Turn shape: keep way on, or yaw in place
+### Turn shape
 
-Heading is ILOS (`ψ_d`). The MPC yaw-rate sequence is not sent to the yaw PD. Surge is what decides whether a sharp heading change is a moving turn or a pivot. While the heading error is below `angle_threshold_slow_rad`, the loop keeps at least `cruise_speed_mps * u_d_floor_frac_of_cruise` and both thrusters share the sign of surge. At that angle, speed drops to `gs_mpc.u_min` and one thruster may reverse so the hull can yaw about z. `w_u` only pulls the MPC plan toward cruise; it does not set the surge command.
+Heading is ILOS (`ψ_d`). The MPC yaw-rate sequence is not sent to the yaw PD. Surge and yaw share one thruster diamond, `|N| <= B*(T_max - |X|/2)`, with `B` and `T_max` from `allocation` and the steady maps in `plant` on the sim or boat overlay (`X = 25U + 40U|U|`, `N = 80r` until the real boat is identified).
 
-**Keep speed through the turn.** High floor, slowdown only partial, plan not allowed to stop:
-
-```yaml
-speed:
-  angle_threshold_slow_rad: 0.8   # slow down only for a large heading error
-  min_speed_scale: 0.5            # still half speed at that error
-  u_d_floor_frac_of_cruise: 0.8   # command stays near cruise
-gs_mpc:
-  u_min: 0.15
-  r_max: 0.35
-```
-
-Smallest moving-turn radius is about `(cruise * u_d_floor_frac) / r_max`.
-
-**Yaw-only on a sharp turn.** Once the heading error reaches `angle_threshold_slow_rad`, surge falls to `u_min` and the yaw PD may drive the thrusters in opposite directions. Below that angle a reverse motor is held off, including at cruise, where surge is far under `surge_priority_x_min` (40 N). Leaving reverse armed for every small heading error is what hunted on the straight Nav2 line.
-
-```yaml
-speed:
-  angle_threshold_slow_rad: 0.45  # start the slowdown earlier
-  min_speed_scale: 0.0            # large heading error → U_d = 0
-  u_d_floor_frac_of_cruise: 0.0   # do not raise that command back up
-gs_mpc:
-  u_min: 0.02
-  r_max: 0.55
-```
-
-A sustained crawl setpoint (around `u_min` with the floor still high) made this surge PI chatter forward and back. Drop the floor only for the turn, and put it back near 0.15 if the boat starts oscillating along track.
+The yaw PD asks for `N` first. The speed command is the slower of `U_MPC` and the fastest speed whose drag still leaves room for that moment. A small heading error asks for a small moment, so the boat keeps the MPC speed. A large error consumes the thrust budget, the speed falls, and the motors may run in opposite directions. The same inequality is a constraint on every `(U_k, r_k)` inside the ground-speed MPC, so the drawn path only contains turns the thrusters can produce. `w_u` still only pulls the plan toward cruise.
 
 ## Artifacts per run
 
@@ -96,7 +70,7 @@ Per phase:
 Phases under `results/tune_staged_<platform>_*/phase_<name>/` (or `tune_lhs_local_*`):
 
 1. **inner** — surge PI / yaw PD (including `k_ff`; keep near plant gain, not 30–50)  
-2. **ilos** — ILOS + speed schedule (inner frozen)  
+2. **ilos** — ILOS lookahead and integral (inner frozen)  
 3. **mpc** — GS-MPC weights/limits (inner+ILOS frozen)  
 4. **global** — joint polish around staged seed  
 

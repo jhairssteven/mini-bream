@@ -264,98 +264,80 @@ def platform_thrust_commands(
     return fmap.inverse(fl), fmap.inverse(fr), fl, fr
 
 
+def surge_force_from_speed(u, lin: float = 25.0, quad: float = 40.0):
+    """Steady surge drag X = Xu*U + Xuu*U|U| (N). Accepts a scalar or an array."""
+    u = np.asarray(u, dtype=float)
+    return float(lin) * u + float(quad) * u * np.abs(u)
+
+
+def speed_from_surge_force(x: float, lin: float = 25.0, quad: float = 40.0) -> float:
+    """Inverse of surge_force_from_speed for X >= 0. Returns 0 when X <= 0."""
+    x = float(x)
+    lin = float(lin)
+    quad = float(quad)
+    if x <= 0.0:
+        return 0.0
+    if quad < 1e-9:
+        return x / max(lin, 1e-6)
+    disc = lin * lin + 4.0 * quad * x
+    return (-lin + math.sqrt(max(disc, 0.0))) / (2.0 * quad)
+
+
+def x_max_for_moment(n_moment: float, t_max: float, sep_m: float) -> float:
+    """Largest |X| that still leaves moment n_moment inside the thruster diamond.
+
+    |N| <= B * (T_max - |X|/2)  ⇒  |X| <= 2 * (T_max - |N|/B).
+    """
+    b = max(float(sep_m), 1e-3)
+    room = float(t_max) - abs(float(n_moment)) / b
+    return max(0.0, 2.0 * room)
+
+
+def yaw_rate_room(
+    u: float,
+    *,
+    r_max: float,
+    t_max: float,
+    sep_m: float,
+    lin: float,
+    quad: float,
+    yaw_damp: float,
+) -> float:
+    """Largest |r| the diamond allows at speed u, using N = yaw_damp * r."""
+    x = surge_force_from_speed(u, lin, quad)
+    n_room = max(0.0, float(sep_m) * (float(t_max) - 0.5 * x))
+    return min(abs(float(r_max)), n_room / max(float(yaw_damp), 1e-6))
+
+
 @dataclass
 class Allocator:
-    """Dual-thruster allocation with surge priority.
+    """Dual-thruster allocation on the thruster diamond.
 
-    boat_model: N = L*(T_R - T_L). With B=2L:
-        T_L = X/2 - N/B ,  T_R = X/2 + N/B
-
-    Surge priority: clip |N| so both thrusters keep the sign of X (or zero).
-    That stops the common forward/back bug where a saturated yaw moment
-    drives one thruster reverse and the hull starts backing.
+    T_L = X/2 - N/B, T_R = X/2 + N/B, with |T| <= T_max.
+    The yaw moment is kept and surge is reduced until both fit:
+    |N| <= B * (T_max - |X|/2). A large moment therefore slows the boat
+    and, when needed, drives the thrusters in opposite directions.
     """
 
     thruster_sep_m: float = 0.59
     t_min: float = -100.0
     t_max: float = 100.0
+    # Kept so older configs still load. The diamond replaces this gate.
     surge_priority: bool = True
-    # While allow_reverse is left unset, no-reverse arms only above this
-    # force. A moving boat at cruise is well below it, so that default still
-    # lets one thruster back. Pass allow_reverse=False to keep both motors
-    # the same sign at any surge.
     surge_priority_x_min: float = 40.0
 
-    def allocate(
-        self,
-        x_force: float,
-        n_moment: float,
-        allow_reverse: bool | None = None,
-    ) -> Tuple[float, float]:
+    def allocate(self, x_force: float, n_moment: float) -> Tuple[float, float]:
         b = max(self.thruster_sep_m, 1e-3)
-        x_force = float(x_force)
-        n_moment = float(n_moment)
-
-        # allow_reverse False: tracking. Never back one motor, even at the
-        # small surge of a 0.3 m/s cruise.
-        # allow_reverse True: yaw in place. Opposite motors are allowed until
-        # surge itself is large (surge_priority_x_min).
-        # allow_reverse None: historical gate, used by the unit check.
-        block_reverse = self.surge_priority and (
-            allow_reverse is False or abs(x_force) >= self.surge_priority_x_min
-        )
-        if block_reverse:
-            # |N| <= B/2 * |X|  ⇒  min(T_L, T_R) keeps sign of X
-            n_lim = 0.5 * b * abs(x_force)
-            n_moment = float(np.clip(n_moment, -n_lim, n_lim))
-
+        t_lim = min(abs(float(self.t_max)), abs(float(self.t_min)))
+        n_abs_max = b * t_lim
+        n_moment = float(np.clip(n_moment, -n_abs_max, n_abs_max))
+        x_lim = x_max_for_moment(n_moment, t_lim, b)
+        x_force = float(np.clip(x_force, -x_lim, x_lim))
         t_l = x_force / 2.0 - n_moment / b
         t_r = x_force / 2.0 + n_moment / b
-        t_l = float(np.clip(t_l, self.t_min, self.t_max))
-        t_r = float(np.clip(t_r, self.t_min, self.t_max))
+        t_l = float(np.clip(t_l, -t_lim, t_lim))
+        t_r = float(np.clip(t_r, -t_lim, t_lim))
         return t_l, t_r
-
-
-def commanded_surge_speed(
-    u_hint: float,
-    head_err: float,
-    *,
-    u_min: float,
-    u_max: float,
-    u_floor: float,
-    angle_fast: float,
-    angle_slow: float,
-    min_scale: float,
-) -> tuple[float, bool]:
-    """Return ``(u_d, allow_reverse)``.
-
-    A small heading error keeps the cruise floor and both thrusters the same
-    sign, so a straight track does not hunt. Once ``|head_err|`` reaches
-    ``angle_slow``, speed drops to ``u_min`` and one thruster may reverse.
-    That is the yaw-about-z case: the hull can spin instead of carving.
-    """
-    if abs(float(head_err)) >= float(angle_slow):
-        return float(np.clip(u_min, 0.0, u_max)), True
-    scale = speed_scale_from_heading(head_err, angle_fast, angle_slow, min_scale)
-    u_lo = min(float(u_floor), float(u_max))
-    return float(np.clip(u_hint * scale, u_lo, u_max)), False
-
-
-def speed_scale_from_heading(
-    head_err: float,
-    angle_fast: float = 0.15,
-    angle_slow: float = 0.6,
-    min_scale: float = 0.35,
-) -> float:
-    """Reduce surge command when heading error is large (ilos_boat style)."""
-    ae = abs(float(head_err))
-    if ae <= angle_fast:
-        return 1.0
-    if ae >= angle_slow:
-        return float(min_scale)
-    # linear between
-    t = (ae - angle_fast) / max(angle_slow - angle_fast, 1e-6)
-    return float(1.0 - t * (1.0 - min_scale))
 
 
 def _signed_cross_track(

@@ -10,12 +10,16 @@ import numpy as np
 PKG = Path(__file__).resolve().parent
 sys.path.insert(0, str(PKG))
 
+from ground_speed_mpc import GroundSpeedMPC, GroundSpeedMpcConfig  # noqa: E402
 from inner_control import (  # noqa: E402
     Allocator,
     SurgePI,
     ThrusterMap,
-    commanded_surge_speed,
     platform_thrust_commands,
+    speed_from_surge_force,
+    surge_force_from_speed,
+    x_max_for_moment,
+    yaw_rate_room,
 )
 
 
@@ -52,39 +56,42 @@ def test_surge_overspeed_brake_clamped() -> None:
     print(f"OK overspeed brake: legacy X={x_leg:.2f}  patched X={x_pat:.2f}")
 
 
-def test_allocator_priority_arms_at_low_x() -> None:
-    """With x_min=1.5, yaw cannot reverse one thruster at X=3 N."""
-    old = Allocator(surge_priority=True, surge_priority_x_min=8.0)
-    new = Allocator(surge_priority=True, surge_priority_x_min=1.5)
-    x, n = 3.0, 6.0  # large yaw vs surge
-    tl_old, tr_old = old.allocate(x, n)
-    tl_new, tr_new = new.allocate(x, n)
-    assert (tl_old < 0) or (tr_old < 0), "legacy should allow opposing thruster"
-    assert tl_new >= -1e-9 and tr_new >= -1e-9, f"patched opposing: {tl_new}, {tr_new}"
-    print(f"OK allocator: legacy Tl/Tr={tl_old:.2f}/{tr_old:.2f}  patched={tl_new:.2f}/{tr_new:.2f}")
+def test_allocator_keeps_moment_and_cuts_surge() -> None:
+    """A small moment keeps both motors forward. A large one cuts surge and may reverse."""
+    alloc = Allocator()
+    tl, tr = alloc.allocate(8.0, 2.0)
+    assert tl > 0.0 and tr > 0.0, f"small moment reversed a motor: {tl}, {tr}"
+    tl_y, tr_y = alloc.allocate(80.0, 50.0)
+    assert min(tl_y, tr_y) < 0.0, f"large moment stayed same-sign: {tl_y}, {tr_y}"
+    assert max(abs(tl_y), abs(tr_y)) <= 100.0 + 1e-6
+    x_cap = x_max_for_moment(50.0, 100.0, 0.59)
+    u_cap = speed_from_surge_force(x_cap, 25.0, 40.0)
+    assert u_cap < speed_from_surge_force(x_max_for_moment(2.0, 100.0, 0.59))
+    print(f"OK diamond alloc: small {tl:.1f}/{tr:.1f}  yaw {tl_y:.1f}/{tr_y:.1f}  u_cap={u_cap:.2f}")
 
 
-def test_tracking_holds_same_sign_pivot_may_reverse() -> None:
-    """Cruise heading error must not back one motor. A large error may."""
-    alloc = Allocator(surge_priority=True, surge_priority_x_min=40.0)
-    # Field case: ~8 N of surge and a 20 deg yaw demand (~19 N·m at kp=55).
-    x, n = 8.0, 19.0
-    tl, tr = alloc.allocate(x, n, allow_reverse=False)
-    assert tl >= -1e-9 and tr >= -1e-9, f"tracking reversed a motor: {tl}, {tr}"
-    tl_p, tr_p = alloc.allocate(x, n, allow_reverse=True)
-    assert tl_p * tr_p < 0.0, f"pivot did not oppose motors: {tl_p}, {tr_p}"
-
-    u_track, rev_track = commanded_surge_speed(
-        0.28, 0.35, u_min=0.02, u_max=0.52, u_floor=0.084,
-        angle_fast=0.16, angle_slow=0.75, min_scale=0.35,
+def test_mpc_plan_stays_inside_diamond() -> None:
+    """High speed and a heading error must share the thruster diamond."""
+    mpc = GroundSpeedMPC(
+        GroundSpeedMpcConfig(
+            horizon=8, dt=0.4, u_min=0.05, u_max=1.8, r_max=0.9,
+            max_iter=30, w_u=20.0, w_r=0.05, w_path=80.0,
+        )
     )
-    u_pivot, rev_pivot = commanded_surge_speed(
-        0.28, 0.80, u_min=0.02, u_max=0.52, u_floor=0.084,
-        angle_fast=0.16, angle_slow=0.75, min_scale=0.35,
-    )
-    assert u_track >= 0.084 - 1e-9 and rev_track is False
-    assert abs(u_pivot - 0.02) < 1e-9 and rev_pivot is True
-    print(f"OK track/pivot: U={u_track:.3f}/{u_pivot:.3f}  T={tl:.1f}/{tr:.1f}  pivot T={tl_p:.1f}/{tr_p:.1f}")
+    ref = [(float(i) * 0.8, 0.0) for i in range(30)]
+    sol = mpc.solve(0.0, 1.0, 1.2, ref, u_nom=1.6)
+    assert sol.success
+    tight = False
+    for u, r in zip(sol.u_seq, sol.r_seq):
+        room = yaw_rate_room(
+            float(u), r_max=0.9, t_max=100.0, sep_m=0.59, lin=25.0, quad=40.0, yaw_damp=80.0
+        )
+        assert abs(float(r)) <= room + 1e-3, f"r={r} exceeds room {room} at U={u}"
+        assert float(surge_force_from_speed(u)) <= 200.0 + 1e-3
+        if abs(float(r)) > 0.5 * room and room < 0.9 - 1e-3:
+            tight = True
+    assert tight, "diamond never limited yaw rate below r_max"
+    print(f"OK mpc diamond: U={sol.u_seq.min():.2f}..{sol.u_seq.max():.2f}  rmax={np.max(np.abs(sol.r_seq)):.2f}")
 
 
 def test_forward_tracking_still_pushes() -> None:
@@ -123,8 +130,8 @@ def test_plant_limits_allow_near_2mps() -> None:
 
 def main() -> int:
     test_surge_overspeed_brake_clamped()
-    test_allocator_priority_arms_at_low_x()
-    test_tracking_holds_same_sign_pivot_may_reverse()
+    test_allocator_keeps_moment_and_cuts_surge()
+    test_mpc_plan_stays_inside_diamond()
     test_forward_tracking_still_pushes()
     test_platform_publishes_normalized_command()
     test_plant_limits_allow_near_2mps()

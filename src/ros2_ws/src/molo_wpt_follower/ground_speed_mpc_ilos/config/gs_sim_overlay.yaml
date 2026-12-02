@@ -7,6 +7,13 @@ platform:
 use_sim_time: true
 frame_id: map
 
+# Gazebo SimpleHydrodynamics (h0_blueboat_boat.yaml).
+# X = damp_surge*U + damp_surge_quad*U|U|,  N = damp_yaw*r.
+plant:
+  damp_surge: 25.0
+  damp_surge_quad: 40.0
+  damp_yaw: 80.0
+
 topics:
   gps: /sensors/gps/gps/fix
   imu: /sensors/imu/imu/data
