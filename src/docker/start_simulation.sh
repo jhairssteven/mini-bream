@@ -54,8 +54,24 @@ export GZ_SIM_RESOURCE_PATH="${BB_PREFIX}/share:${BB_SIM_SHARE}/worlds:${BB_SIM_
 WORLD="${SIM_WORLD:-open_water_harner}"
 LAUNCH="${SIM_LAUNCH:-open_water.launch.py}"
 HEADLESS="${SIM_HEADLESS:-False}"
+# Sydney practice courses sit at the regatta dock, not the world origin.
+if [[ "${WORLD}" == practice_2023_follow_path*_task || "${WORLD}" == practice_2023_wildlife*_task ]]; then
+  SPAWN_X="${SIM_SPAWN_X:--532}"
+  SPAWN_Y="${SIM_SPAWN_Y:-162}"
+  SPAWN_Z="${SIM_SPAWN_Z:-0.15}"
+  SPAWN_YAW="${SIM_SPAWN_YAW:-1}"
+else
+  SPAWN_X="${SIM_SPAWN_X:-0.0}"
+  SPAWN_Y="${SIM_SPAWN_Y:-0.0}"
+  SPAWN_Z="${SIM_SPAWN_Z:-0.15}"
+  SPAWN_YAW="${SIM_SPAWN_YAW:-0.0}"
+fi
 
-echo "[sim] launch=${LAUNCH} world=${WORLD} headless=${HEADLESS}"
+echo "[sim] launch=${LAUNCH} world=${WORLD} headless=${HEADLESS} spawn=${SPAWN_X},${SPAWN_Y},${SPAWN_Z} yaw=${SPAWN_YAW}"
 exec ros2 launch blueboat_sim "${LAUNCH}" \
   world:="${WORLD}" \
-  headless:="${HEADLESS}"
+  headless:="${HEADLESS}" \
+  spawn_x:="${SPAWN_X}" \
+  spawn_y:="${SPAWN_Y}" \
+  spawn_z:="${SPAWN_Z}" \
+  spawn_yaw:="${SPAWN_YAW}"

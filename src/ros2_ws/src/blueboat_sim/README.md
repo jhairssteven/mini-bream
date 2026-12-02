@@ -17,14 +17,63 @@ cd /workspace/ros2_ws && source install/blueboat_sim/share/blueboat_sim/local_se
 ros2 launch blueboat_sim open_water.launch.py
 ```
 
-Default Docker launch: `lidar_obstacle_course.launch.py` with world `lidar_obstacle_course_harner`.
+Default Docker launch: `open_water.launch.py` with world `open_water_harner`.
 
 ## Worlds
 
-| Launch | Default world | Purpose |
-|--------|---------------|---------|
-| `open_water.launch.py` | `open_water_harner` | MPC / path following |
-| `lidar_obstacle_course.launch.py` | `lidar_obstacle_course_harner` | LiDAR obstacle course |
+World files live in `blueboat_sim/worlds/`. `start_simulation.sh` picks one with `SIM_WORLD` and always passes it as `world:=`, so either launch file works. `SIM_LAUNCH` only matters when `SIM_WORLD` is left unset (`open_water.launch.py` defaults to `open_water_harner`, `lidar_obstacle_course.launch.py` to `lidar_obstacle_course_harner`).
+
+From `src/docker`:
+
+```bash
+cd src/docker
+SIM_WORLD=open_water_harner SIM_LAUNCH=open_water.launch.py ./mini_bream_env.sh start sim
+```
+
+Headless (no Gazebo GUI):
+
+```bash
+SIM_HEADLESS=True SIM_WORLD=open_water_harner SIM_LAUNCH=open_water.launch.py ./mini_bream_env.sh start sim
+```
+
+The same launch from a shell already inside the container:
+
+```bash
+docker exec -it mini_bream_simulation bash
+cd /workspace/ros2_ws && source install/blueboat_sim/share/blueboat_sim/local_setup.bash
+ros2 launch blueboat_sim open_water.launch.py world:=open_water_harner
+```
+
+Sydney practice courses sit at the regatta dock, not the origin. `start_simulation.sh` spawns the boat at `(-532, 162)`, yaw `1` rad, for any `practice_2023_follow_path*_task` or `practice_2023_wildlife*_task` world. Other worlds spawn at the origin (`z` 0.15). Override with `SIM_SPAWN_X`, `SIM_SPAWN_Y`, `SIM_SPAWN_Z`, and `SIM_SPAWN_YAW`. The first start of a Sydney world downloads the dock from Gazebo Fuel, so it can take a couple of minutes.
+
+| World | What it is | Spawn |
+|-------|------------|-------|
+| `open_water_harner` | Open water at Lake Harner. No shore, dock, or obstacles. Default for path following. | origin |
+| `open_water` | Older open-water world. Visual water only, no VRX course models. | origin |
+| `lidar_obstacle_course_harner` | Lake Harner with static lidar shapes (pylons, wall, buoys, a static light-buoy mesh) around the origin. | origin |
+| `lidar_obstacle_course` | Primitive boxes, cylinders, and spheres only. No VRX course models. | origin |
+| `sydney_regatta` | Sydney regatta dock, posts, and marker buoys. Dock geometry is near `(-530, 160)`, so set spawn yourself. | origin unless overridden |
+| `practice_2023_follow_path0_task` | VRX 2023 practice follow-path task: short navigation course of buoys at the Sydney dock. Buoys bob; they do not travel. | dock |
+| `practice_2023_wildlife0_task` | Same dock. Three 2 m cylinders (red, green, yellow) loop the old crocodile, turtle, and platypus paths. | dock |
+| `practice_2023_wildlife1_task` | Same dock. Three 2 m cylinders (red, green, blue) loop the old crocodile and two-turtle paths. | dock |
+| `practice_2023_wildlife2_task` | Same dock. Three 2 m cylinders (red, orange, yellow) loop the old two-crocodile and platypus paths. | dock |
+
+Examples:
+
+```bash
+# Lidar obstacle course
+SIM_WORLD=lidar_obstacle_course_harner SIM_LAUNCH=lidar_obstacle_course.launch.py ./mini_bream_env.sh start sim
+
+# Follow-path buoys at the Sydney dock
+SIM_WORLD=practice_2023_follow_path0_task SIM_LAUNCH=open_water.launch.py ./mini_bream_env.sh start sim
+
+# Moving 2 m cylinders (swap wildlife0 for wildlife1 or wildlife2)
+SIM_WORLD=practice_2023_wildlife0_task SIM_LAUNCH=open_water.launch.py ./mini_bream_env.sh start sim
+
+# Sydney dock world, boat placed at the dock by hand
+SIM_WORLD=sydney_regatta SIM_SPAWN_X=-532 SIM_SPAWN_Y=162 SIM_SPAWN_YAW=1 \
+  SIM_LAUNCH=open_water.launch.py ./mini_bream_env.sh start sim
+```
 
 ## H0 experiment in simulation
 
@@ -131,7 +180,7 @@ mini_bream_env.sh
     → start_simulation.sh
       → colcon build vrx_gz + vrx_ros
       → colcon build blueboat_sim + boat_hal
-      → ros2 launch blueboat_sim lidar_obstacle_course.launch.py
+      → ros2 launch blueboat_sim open_water.launch.py
 ```
 
 ---

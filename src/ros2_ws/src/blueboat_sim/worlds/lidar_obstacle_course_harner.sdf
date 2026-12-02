@@ -341,7 +341,7 @@
     </include>
 
     <!-- ============================================================ -->
-    <!-- Lidar test obstacles: 16 varied shapes from ~10 m to ~70 m   -->
+    <!-- Lidar test obstacles, static shapes from ~10 m to ~70 m      -->
     <!-- WAM-V spawns near origin (0, 0)                              -->
     <!-- ============================================================ -->
 
@@ -453,59 +453,14 @@
       </link>
     </model>
 
-    <!-- 7. VRX dock block ~30 m ahead-port -->
-    <include>
-      <name>dock_block_north</name>
-      <pose>28 25 0.25 0 0 0.6</pose>
-      <uri>dock_block_4x4</uri>
-    </include>
-
-    <!-- 8. Second dock block forming an L-shaped dock section -->
-    <include>
-      <name>dock_block_north_leg</name>
-      <pose>30 27 0.25 0 0 1.57</pose>
-      <uri>dock_block_4x4</uri>
-    </include>
-
-    <!-- 9. Partial dock station ~40 m to port -->
-    <include>
-      <name>dock_para_west</name>
-      <pose>-40 15 0 0 0 1.57</pose>
-      <uri>dock_2022_para</uri>
-    </include>
-
-    <!-- 10. Placard sign ~50 m to starboard -->
+    <!-- Placard sign ~50 m to starboard -->
     <include>
       <name>placard_east</name>
       <pose>45 -30 0 0 0 -0.8</pose>
       <uri>placard_2022</uri>
     </include>
 
-    <!-- 11. Small boat mesh ~38 m astern -->
-    <include>
-      <name>roboboat_obstacle</name>
-      <pose>22 -35 0.15 0 0 2.0</pose>
-      <uri>roboboat01</uri>
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
-        <fluid_density>1000</fluid_density>
-        <fluid_level>0.0</fluid_level>
-        <linear_drag>50.0</linear_drag>
-        <angular_drag>5.0</angular_drag>
-        <buoyancy name="collision_outer">
-          <link_name>base_link</link_name>
-          <pose>0 0 -0.15 0 0 0</pose>
-          <geometry>
-            <box><size>1.2 0.5 0.3</size></box>
-          </geometry>
-        </buoyancy>
-        <wavefield>
-          <topic>/vrx/wavefield/parameters</topic>
-        </wavefield>
-      </plugin>
-    </include>
-
-    <!-- 12. Mooring post ~38 m astern-port (local primitive, no Fuel) -->
+    <!-- Mooring post ~38 m astern-port (local primitive, no Fuel) -->
     <model name="post_mooring_a">
       <static>true</static>
       <pose>-35 -25 1.0 0 0 0.2</pose>
@@ -541,28 +496,12 @@
       </link>
     </model>
 
-    <!-- 14. RobotX light buoy tower ~52 m to port -->
+    <!-- RobotX light buoy tower ~52 m to port (visual only, no buoyancy) -->
     <include>
       <name>robotx_light_buoy</name>
+      <static>true</static>
       <pose>-50 -5 0 0 0 0</pose>
       <uri>robotx_light_buoy_rgb</uri>
-      <plugin name="vrx::PolyhedraBuoyancyDrag"
-              filename="libPolyhedraBuoyancyDrag.so">
-        <fluid_density>1000</fluid_density>
-        <fluid_level>0.0</fluid_level>
-        <linear_drag>100.0</linear_drag>
-        <angular_drag>10.0</angular_drag>
-        <buoyancy name="collision_base">
-          <link_name>base_link</link_name>
-          <pose>0 0 -0.2 0 0 0</pose>
-          <geometry>
-            <box><size>1.5 1.5 0.4</size></box>
-          </geometry>
-        </buoyancy>
-        <wavefield>
-          <topic>/vrx/wavefield/parameters</topic>
-        </wavefield>
-      </plugin>
     </include>
 
     <!-- 15. Marker buoy (cylinder) ~32 m ahead-port -->

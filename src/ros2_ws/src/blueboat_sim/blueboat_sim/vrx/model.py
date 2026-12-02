@@ -1,4 +1,5 @@
 import codecs
+import math
 import os
 import pathlib
 import re
@@ -164,11 +165,14 @@ class Model:
 
     def spawn_service_request(self, world_name, model_sdf=None):
         sdf_file = self.write_spawn_sdf(model_sdf)
+        yaw = self.position[5] if len(self.position) > 5 else 0.0
+        half = yaw / 2.0
         return (
             f'sdf_filename: "{sdf_file}", '
             f'name: "{self.model_name}", '
             f'pose: {{position: {{x: {self.position[0]}, y: {self.position[1]}, '
-            f'z: {self.position[2]}}}, orientation: {{w: 1}}}}'
+            f'z: {self.position[2]}}}, orientation: {{x: 0, y: 0, '
+            f'z: {math.sin(half)}, w: {math.cos(half)}}}}}'
         )
 
     def set_urdf(self, urdf):
