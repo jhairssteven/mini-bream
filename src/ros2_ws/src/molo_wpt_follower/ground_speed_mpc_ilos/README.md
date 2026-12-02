@@ -50,7 +50,7 @@ Shared: `mpc.build_mission_path`, `path_activation`, `viz`, `algorithms` geometr
 
 ### Turn shape: keep way on, or yaw in place
 
-Heading is ILOS (`ψ_d`). The MPC yaw-rate sequence is not sent to the yaw PD. Surge is what decides whether a sharp heading change is a moving turn or a pivot. The loop commands at least `cruise_speed_mps * u_d_floor_frac_of_cruise`, and the heading slowdown (`min_speed_scale`) cannot go below that floor. `w_u` only pulls the MPC plan toward cruise; it does not set the surge command.
+Heading is ILOS (`ψ_d`). The MPC yaw-rate sequence is not sent to the yaw PD. Surge is what decides whether a sharp heading change is a moving turn or a pivot. While the heading error is below `angle_threshold_slow_rad`, the loop keeps at least `cruise_speed_mps * u_d_floor_frac_of_cruise` and both thrusters share the sign of surge. At that angle, speed drops to `gs_mpc.u_min` and one thruster may reverse so the hull can yaw about z. `w_u` only pulls the MPC plan toward cruise; it does not set the surge command.
 
 **Keep speed through the turn.** High floor, slowdown only partial, plan not allowed to stop:
 
@@ -66,7 +66,7 @@ gs_mpc:
 
 Smallest moving-turn radius is about `(cruise * u_d_floor_frac) / r_max`.
 
-**Yaw-only on a sharp turn.** Let surge fall to zero once the heading error is large, and let the plan slow down so the polyline can tighten. Below the allocation threshold (`surge_priority_x_min`, 40 N) the yaw PD can drive the thrusters in opposite directions.
+**Yaw-only on a sharp turn.** Once the heading error reaches `angle_threshold_slow_rad`, surge falls to `u_min` and the yaw PD may drive the thrusters in opposite directions. Below that angle a reverse motor is held off, including at cruise, where surge is far under `surge_priority_x_min` (40 N). Leaving reverse armed for every small heading error is what hunted on the straight Nav2 line.
 
 ```yaml
 speed:

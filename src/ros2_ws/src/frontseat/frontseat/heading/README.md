@@ -2,7 +2,7 @@
 
 Python helpers for the moving-base RTK pose that `rel_pos_heading.launch.py` runs on the Pi. The ROS nodes live one level up (`RelPosHeadingNode`, `HeadingEkfNode`, `GpsMapOdomNode`, `MockDualGpsNode`). This package parses u-blox relative heading, filters yaw, and builds the messages those nodes publish.
 
-How the nodes are wired, and which heading is definitive, is in the [frontseat README](../../README.md). Filter math and the comparison topics are in [config/heading/README.md](../../config/heading/README.md). Current numbers are in `config/heading/filtering.yaml` (`low_pass.enabled: true`, `ekf.enabled: true`).
+How the nodes are wired, and which heading is definitive, is in the [frontseat README](../../README.md). Filter math and the comparison topics are in [config/heading/README.md](../../config/heading/README.md). Current numbers are in `config/heading/filtering.yaml` (`low_pass.enabled: true`, `ekf.enabled: false`). The low-pass yaw is the nav heading.
 
 ## Layout
 
@@ -29,7 +29,7 @@ How the nodes are wired, and which heading is definitive, is in the [frontseat R
 
 `load_heading_filter_config` declares the shared parameter tree, then the launch file overlays `filtering.yaml`.
 
-`LowPassHeadingFilter.update` seeds on the first sample, then steps by `alpha` along the wrapped error. `rel_pos_heading` runs it on every valid GPS yaw and publishes the result on the `/baseline/heading/lfp` topics. It does not publish `/sensors/imu/imu/data` while the EKF is enabled.
+`LowPassHeadingFilter.update` seeds on the first sample, then steps by `alpha` along the wrapped error. `rel_pos_heading` runs it on every valid GPS yaw and publishes the result on the `/baseline/heading/lfp` topics. With the EKF disabled, that same yaw is also the nav heading on `/sensors/imu/imu/data`.
 
 `HeadingEkf` keeps yaw and a variance:
 

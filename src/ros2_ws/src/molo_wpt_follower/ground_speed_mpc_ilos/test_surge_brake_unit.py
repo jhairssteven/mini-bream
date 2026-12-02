@@ -14,6 +14,7 @@ from inner_control import (  # noqa: E402
     Allocator,
     SurgePI,
     ThrusterMap,
+    commanded_surge_speed,
     platform_thrust_commands,
 )
 
@@ -63,6 +64,29 @@ def test_allocator_priority_arms_at_low_x() -> None:
     print(f"OK allocator: legacy Tl/Tr={tl_old:.2f}/{tr_old:.2f}  patched={tl_new:.2f}/{tr_new:.2f}")
 
 
+def test_tracking_holds_same_sign_pivot_may_reverse() -> None:
+    """Cruise heading error must not back one motor. A large error may."""
+    alloc = Allocator(surge_priority=True, surge_priority_x_min=40.0)
+    # Field case: ~8 N of surge and a 20 deg yaw demand (~19 N·m at kp=55).
+    x, n = 8.0, 19.0
+    tl, tr = alloc.allocate(x, n, allow_reverse=False)
+    assert tl >= -1e-9 and tr >= -1e-9, f"tracking reversed a motor: {tl}, {tr}"
+    tl_p, tr_p = alloc.allocate(x, n, allow_reverse=True)
+    assert tl_p * tr_p < 0.0, f"pivot did not oppose motors: {tl_p}, {tr_p}"
+
+    u_track, rev_track = commanded_surge_speed(
+        0.28, 0.35, u_min=0.02, u_max=0.52, u_floor=0.084,
+        angle_fast=0.16, angle_slow=0.75, min_scale=0.35,
+    )
+    u_pivot, rev_pivot = commanded_surge_speed(
+        0.28, 0.80, u_min=0.02, u_max=0.52, u_floor=0.084,
+        angle_fast=0.16, angle_slow=0.75, min_scale=0.35,
+    )
+    assert u_track >= 0.084 - 1e-9 and rev_track is False
+    assert abs(u_pivot - 0.02) < 1e-9 and rev_pivot is True
+    print(f"OK track/pivot: U={u_track:.3f}/{u_pivot:.3f}  T={tl:.1f}/{tr:.1f}  pivot T={tl_p:.1f}/{tr_p:.1f}")
+
+
 def test_forward_tracking_still_pushes() -> None:
     """When slow, patched loop still commands forward X."""
     pi = SurgePI(kp=40.0, ki=8.0, k_ff=35.0, dx_max=200.0, brake_x_min=-10.0)
@@ -100,6 +124,7 @@ def test_plant_limits_allow_near_2mps() -> None:
 def main() -> int:
     test_surge_overspeed_brake_clamped()
     test_allocator_priority_arms_at_low_x()
+    test_tracking_holds_same_sign_pivot_may_reverse()
     test_forward_tracking_still_pushes()
     test_platform_publishes_normalized_command()
     test_plant_limits_allow_near_2mps()

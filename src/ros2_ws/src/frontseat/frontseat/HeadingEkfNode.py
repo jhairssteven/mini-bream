@@ -50,6 +50,12 @@ class HeadingEkfNode(Node):
         self._last_raw_yaw_rad: float | None = None
         self._max_predict_gap_s = 0.2
 
+        if not self._enabled:
+            # Do not advertise the nav heading. rel_pos_heading owns it
+            # (low-pass or raw) while this node is off.
+            self.get_logger().info('heading_ekf disabled by parameter; node idle')
+            return
+
         self._imu_pub = self.create_publisher(
             Imu, ekf_config.output_imu_topic, best_effort_volatile_qos
         )
@@ -59,10 +65,6 @@ class HeadingEkfNode(Node):
         self._marker_pub = self.create_publisher(
             Marker, ekf_config.output_marker_topic, best_effort_volatile_qos
         )
-
-        if not self._enabled:
-            self.get_logger().info('heading_ekf disabled by parameter; node idle')
-            return
 
         self.create_subscription(
             Imu,
