@@ -99,6 +99,7 @@ class GsMpcIlosFollowerNode(Node):
                 boat_radius_m=float(mpc_cfg.get("boat_radius_m", 0.6)),
                 margin_m=float(mpc_cfg.get("margin_m", 0.8)),
                 max_iter=int(mpc_cfg.get("max_iter", 40)),
+                reseed_margin_m=float(mpc_cfg.get("reseed_margin_m", 0.5)),
                 thruster_sep_m=float(alloc_cfg.get("thruster_sep_m", plant.get("thruster_sep_m", 0.59))),
                 t_max=float(alloc_cfg.get("t_max", plant.get("t_max", 100.0))),
                 damp_surge=self._damp_surge,

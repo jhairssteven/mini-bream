@@ -94,6 +94,56 @@ def test_mpc_plan_stays_inside_diamond() -> None:
     print(f"OK mpc diamond: U={sol.u_seq.min():.2f}..{sol.u_seq.max():.2f}  rmax={np.max(np.abs(sol.r_seq)):.2f}")
 
 
+def test_first_solve_seeds_from_path() -> None:
+    """No previous solution: the guess follows a turn in the reference.
+
+    max_iter=0 leaves the solver on that guess, so the published path is the seed.
+    """
+    cfg = GroundSpeedMpcConfig(
+        horizon=8, dt=1.0, u_min=0.05, u_max=1.8, r_max=0.9,
+        max_iter=0, u_nom=1.0,
+    )
+    ref = [(float(i), 0.0) for i in range(5)] + [(4.0, float(j)) for j in range(1, 12)]
+    cold = GroundSpeedMPC(cfg)
+    sol = cold.solve(0.0, 0.0, 0.0, ref, u_nom=1.0)
+    assert sol.path_xy[-1, 1] > 1.0, f"seed stayed straight, end={sol.path_xy[-1]}"
+    assert float(np.max(sol.r_seq)) > 0.2, f"seed yaw rate never turned: {sol.r_seq}"
+    assert float(np.max(sol.r_seq[:3])) < 0.05, f"turned before the corner: {sol.r_seq}"
+    print(f"OK path seed: end_y={sol.path_xy[-1, 1]:.2f}  rmax={float(np.max(sol.r_seq)):.2f}")
+
+
+def test_reseed_when_plan_leaves_the_solution() -> None:
+    """A stored straight run is replaced when the reference turns away from it."""
+    cfg = GroundSpeedMpcConfig(
+        horizon=8, dt=1.0, u_min=0.05, u_max=1.8, r_max=0.9,
+        max_iter=0, u_nom=1.0, reseed_margin_m=0.5,
+    )
+    ref = [(0.0, float(i)) for i in range(16)]
+    mpc = GroundSpeedMPC(cfg)
+    mpc._u_prev = np.full(8, 1.0)
+    mpc._r_prev = np.zeros(8)
+    sol = mpc.solve(0.0, 0.0, 0.0, ref, u_nom=1.0)
+    assert sol.path_xy[-1, 1] > 1.0, f"kept the straight solution, end={sol.path_xy[-1]}"
+    assert float(np.max(sol.r_seq)) > 0.2, f"reseed yaw rate never turned: {sol.r_seq}"
+    print(f"OK reseed: end_y={sol.path_xy[-1, 1]:.2f}  rmax={float(np.max(sol.r_seq)):.2f}")
+
+
+def test_keeps_warm_start_when_plan_matches() -> None:
+    """A stored solution already on the reference is kept, including its speed."""
+    cfg = GroundSpeedMpcConfig(
+        horizon=8, dt=1.0, u_min=0.05, u_max=1.8, r_max=0.9,
+        max_iter=0, u_nom=1.0, reseed_margin_m=0.5,
+    )
+    ref = [(float(i), 0.0) for i in range(20)]
+    mpc = GroundSpeedMPC(cfg)
+    mpc._u_prev = np.full(8, 0.8)
+    mpc._r_prev = np.zeros(8)
+    sol = mpc.solve(0.0, 0.0, 0.0, ref, u_nom=1.0)
+    assert np.allclose(sol.u_seq, 0.8), f"speed was replaced by the seed: {sol.u_seq}"
+    assert float(np.max(np.abs(sol.r_seq))) < 1e-6
+    print(f"OK keep warm start: U={float(sol.u_seq[0]):.2f}")
+
+
 def test_forward_tracking_still_pushes() -> None:
     """When slow, patched loop still commands forward X."""
     pi = SurgePI(kp=40.0, ki=8.0, k_ff=35.0, dx_max=200.0, brake_x_min=-10.0)
@@ -132,6 +182,9 @@ def main() -> int:
     test_surge_overspeed_brake_clamped()
     test_allocator_keeps_moment_and_cuts_surge()
     test_mpc_plan_stays_inside_diamond()
+    test_first_solve_seeds_from_path()
+    test_reseed_when_plan_leaves_the_solution()
+    test_keeps_warm_start_when_plan_matches()
     test_forward_tracking_still_pushes()
     test_platform_publishes_normalized_command()
     test_plant_limits_allow_near_2mps()

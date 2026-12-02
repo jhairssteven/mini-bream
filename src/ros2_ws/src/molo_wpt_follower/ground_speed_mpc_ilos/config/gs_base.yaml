@@ -49,6 +49,8 @@ gs_mpc:
   boat_radius_m: 0.6
   margin_m: 0.8
   max_iter: 35
+  # Drop the stored warm start when a path seed is this much closer (m, mean).
+  reseed_margin_m: 0.2
 
 # Local ILOS on MPC polyline (pipeline.tex §4)
 ilos:

@@ -54,6 +54,10 @@ Heading is ILOS (`ψ_d`). The MPC yaw-rate sequence is not sent to the yaw PD. S
 
 The yaw PD asks for `N` first. The speed command is the slower of `U_MPC` and the fastest speed whose drag still leaves room for that moment. A small heading error asks for a small moment, so the boat keeps the MPC speed. A large error consumes the thrust budget, the speed falls, and the motors may run in opposite directions. The same inequality is a constraint on every `(U_k, r_k)` inside the ground-speed MPC, so the drawn path only contains turns the thrusters can produce. `w_u` still only pulls the plan toward cruise.
 
+### Warm start
+
+SLSQP starts from a `(U, r)` sequence. The first solve has none, so it builds one from the reference window: walk the polyline at `u_nom`, and set each yaw rate to turn the boat's heading toward that station's tangent, clipped to the diamond. Later solves reuse the stored solution. A new global plan does not clear it. The stored rollout is replaced only when a fresh path seed is closer to the current reference by at least `gs_mpc.reseed_margin_m` (0.5 m, mean distance along the horizon). The solve then stores that result, and the following cycles warm-start from it again.
+
 ## Artifacts per run
 
 Written to `<out>/GS_MPC_ILOS/`:

@@ -23,6 +23,10 @@ from scipy.optimize import minimize
 from inner_control import speed_from_surge_force, surge_force_from_speed, yaw_rate_room
 
 
+def _wrap_angle(angle: float) -> float:
+    return (angle + math.pi) % (2.0 * math.pi) - math.pi
+
+
 def _point_to_segment_distance(
     px: float, py: float, ax: float, ay: float, bx: float, by: float
 ) -> float:
@@ -62,6 +66,9 @@ class GroundSpeedMpcConfig:
     boat_radius_m: float = 0.6
     margin_m: float = 0.8
     max_iter: int = 40
+    # Use a path seed instead of the stored solution when the seed's mean
+    # distance to the reference is smaller by at least this much.
+    reseed_margin_m: float = 0.5
     # Thruster diamond. Steady maps from the BlueBoat hydro model:
     # X = Xu*U + Xuu*U|U|, N = Nr*r. |N| <= B*(T_max - |X|/2).
     thruster_sep_m: float = 0.59
@@ -112,11 +119,7 @@ class GroundSpeedMPC:
         if ref.ndim != 2 or ref.shape[0] < 2:
             return self._fallback(x0, y0, psi0, u_nom)
 
-        u0 = np.full(n, u_nom) if self._u_prev is None else np.asarray(self._u_prev, dtype=float)
-        r0 = np.zeros(n) if self._r_prev is None else np.asarray(self._r_prev, dtype=float)
-        if u0.shape[0] != n:
-            u0 = np.full(n, u_nom)
-            r0 = np.zeros(n)
+        u0, r0 = self._warm_start(x0, y0, psi0, ref, u_nom)
         u0, r0 = self._project_diamond(u0, r0)
         z0 = np.concatenate([u0, r0])
 
@@ -211,6 +214,99 @@ class GroundSpeedMPC:
         self._r_prev = r.copy()
         self._last = sol
         return sol
+
+    def _warm_start(
+        self,
+        x0: float,
+        y0: float,
+        psi0: float,
+        ref: np.ndarray,
+        u_nom: float,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Stored (U, r), or a path seed when that seed is clearly closer.
+
+        The first solve has no stored solution. Later solves keep it unless
+        the reference has moved far enough that steering onto the new path
+        tangent starts nearer than the previous rollout.
+        """
+        n = int(self.cfg.horizon)
+        prev_ok = (
+            self._u_prev is not None
+            and self._r_prev is not None
+            and len(self._u_prev) == n
+            and len(self._r_prev) == n
+        )
+        if not prev_ok:
+            return self._seed_from_path(ref, psi0, u_nom)
+        u_prev = np.asarray(self._u_prev, dtype=float)
+        r_prev = np.asarray(self._r_prev, dtype=float)
+        u_seed, r_seed = self._seed_from_path(ref, psi0, u_nom)
+        d_prev = self._mean_path_distance(u_prev, r_prev, x0, y0, psi0, ref)
+        d_seed = self._mean_path_distance(u_seed, r_seed, x0, y0, psi0, ref)
+        if d_seed + float(self.cfg.reseed_margin_m) < d_prev:
+            return u_seed, r_seed
+        return u_prev, r_prev
+
+    def _mean_path_distance(
+        self,
+        u: np.ndarray,
+        r: np.ndarray,
+        x0: float,
+        y0: float,
+        psi0: float,
+        ref: np.ndarray,
+    ) -> float:
+        """Mean distance of a rollout from the current pose to the reference."""
+        n = int(self.cfg.horizon)
+        dt = float(self.cfg.dt)
+        xs = np.empty(n + 1)
+        ys = np.empty(n + 1)
+        xs[0] = float(x0)
+        ys[0] = float(y0)
+        psi = float(psi0)
+        for k in range(n):
+            xs[k + 1] = xs[k] + dt * float(u[k]) * math.cos(psi)
+            ys[k + 1] = ys[k] + dt * float(u[k]) * math.sin(psi)
+            psi += dt * float(r[k])
+        return float(np.mean(_distances_to_polyline(xs, ys, ref)))
+
+    def _seed_from_path(
+        self, ref: np.ndarray, psi0: float, u_nom: float
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """(U, r) that steers the current heading onto the path tangent.
+
+        Station k is the point ``k * u_nom * dt`` ahead along the polyline.
+        The yaw rate turns from the heading left after the previous clip
+        toward that station's tangent, so a boat that is not yet aligned
+        still aims at the path. Each step is projected onto the diamond.
+        """
+        cfg = self.cfg
+        n = int(cfg.horizon)
+        dt = float(cfg.dt)
+        u = np.full(n, u_nom)
+        r = np.zeros(n)
+        seg = np.diff(ref, axis=0)
+        seg_len = np.hypot(seg[:, 0], seg[:, 1])
+        good = seg_len > 1e-6
+        if not np.any(good):
+            return self._project_diamond(u, r)
+        heading = np.arctan2(seg[good, 1], seg[good, 0])
+        cum = np.concatenate([[0.0], np.cumsum(seg_len[good])])
+        total = float(cum[-1])
+
+        def heading_at(s: float) -> float:
+            s = min(max(s, 0.0), total)
+            i = int(np.searchsorted(cum, s, side="right") - 1)
+            i = min(max(i, 0), heading.shape[0] - 1)
+            return float(heading[i])
+
+        psi = float(psi0)
+        step = max(u_nom, cfg.u_min) * dt
+        for k in range(n):
+            r[k] = _wrap_angle(heading_at(k * step) - psi) / dt
+            u[k : k + 1], r[k : k + 1] = self._project_diamond(u[k : k + 1], r[k : k + 1])
+            psi += dt * float(r[k])
+        return u, r
 
     def _project_diamond(self, u: np.ndarray, r: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Clip each (U, r) onto the box and the thruster diamond."""
